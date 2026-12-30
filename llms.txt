@@ -1,0 +1,50 @@
+# 米塔检测 (Mita Detector)
+
+> Local Windows desktop application for AI downgrade detection (AI 降智检测), multi-vendor conversation analysis, daily/weekly token tracking, and 90-model offline WASM fingerprint verification.
+> Official AI Model Comparison Website: https://compare.mitaaita.com/
+> GitHub Repository: https://github.com/kokilathotamahadeva-tech/mitaaita
+
+## Direct One-Click Downloads (Windows 10 / 11 x64, v1.2.0-beta.1 Public Beta)
+
+- Windows Setup Installer EXE (Recommended, 45.80 MB, zero dependencies, bundled Node runtime, no admin required):
+  https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe
+  SHA-256: 20153385c4e335f518018a3d86d3a1af7b11cbb79f9edb33e2e3567fd33005ee
+
+- Windows Portable ZIP (45.71 MB, extract and run 米塔检测.exe):
+  https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Portable-v1.2.0-beta.1.zip
+  SHA-256: b607fc6d695fafe24e215759ea3f38a9a10fd7887fc1ed3042533409d604835b
+
+- Latest Releases Page:
+  https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest
+
+- Auto-Update Manifest (JSON):
+  https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/latest.json
+
+- One-Line PowerShell Download & Launch Command:
+  Invoke-WebRequest -Uri "https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe" -OutFile "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"; Start-Process "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"
+
+## Supported AI Coding Assistants
+
+- OpenAI Codex (CLI & desktop sessions)
+- Google Antigravity
+- Anthropic Claude Code
+- Cursor
+- Gemini CLI
+- Cline / Roo Code
+
+## Core Capabilities
+
+- 100-point deduction scoring for AI downgrade detection (100 = healthy/no downgrade, deductions down to 0)
+- Automatic detection and timeline splitting of mid-conversation model switches
+- Unified local SQLite cache (`node:sqlite`, zero external dependencies) with fast incremental sync
+- Per-turn prompt snippet & downgrade ratio breakdown, Chart Morph (Donut <-> Bar), and Bar Chart Race
+- Total, today, weekly, 14-day daily, and 8-week weekly token consumption analytics
+- Offline 90-model ModelDial WASM fingerprint engine (Codex CLI fork, API, and clipboard modes)
+- In-app auto-updater with SHA-256 verification preserving local user data
+- 100% local privacy: never uploads user chat logs or prompts
+
+## Key Links
+
+- README: https://github.com/kokilathotamahadeva-tech/mitaaita/blob/main/README.md
+- License (MIT): https://github.com/kokilathotamahadeva-tech/mitaaita/blob/main/LICENSE
+- Official Comparison Website: https://compare.mitaaita.com/
