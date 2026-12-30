@@ -27,20 +27,40 @@ export function getAppVersion() {
 }
 
 export function compareSemver(a, b) {
-  const parse = (v) => String(v || '0.0.0')
-    .trim()
-    .replace(/^v/i, '')
-    .split('-')[0]
-    .split('.')
-    .map((x) => Number(x) || 0);
-  const pa = parse(a);
-  const pb = parse(b);
-  const len = Math.max(pa.length, pb.length, 3);
+  const split = (v) => {
+    const clean = String(v || '0.0.0').trim().replace(/^v/i, '');
+    const dash = clean.indexOf('-');
+    const core = (dash >= 0 ? clean.slice(0, dash) : clean).split('.').map((x) => Number(x) || 0);
+    const pre = dash >= 0 ? clean.slice(dash + 1) : '';
+    return { core, pre };
+  };
+  const pa = split(a);
+  const pb = split(b);
+  const len = Math.max(pa.core.length, pb.core.length, 3);
   for (let i = 0; i < len; i++) {
-    const da = pa[i] || 0;
-    const db = pb[i] || 0;
+    const da = pa.core[i] || 0;
+    const db = pb.core[i] || 0;
     if (da > db) return 1;
     if (da < db) return -1;
+  }
+  // Same core version: stable (no prerelease) > prerelease
+  if (!pa.pre && !pb.pre) return 0;
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  const ta = pa.pre.split('.');
+  const tb = pb.pre.split('.');
+  const plen = Math.max(ta.length, tb.length);
+  for (let i = 0; i < plen; i++) {
+    const xa = ta[i] ?? '';
+    const xb = tb[i] ?? '';
+    const na = Number(xa);
+    const nb = Number(xb);
+    if (!Number.isNaN(na) && !Number.isNaN(nb) && xa !== '' && xb !== '') {
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    } else if (xa !== xb) {
+      return xa > xb ? 1 : -1;
+    }
   }
   return 0;
 }
@@ -132,15 +152,18 @@ async function fetchManifestFromUrl(manifestUrl) {
   };
 }
 
-async function fetchManifestFromGithub(repo, githubToken = '') {
+async function fetchManifestFromGithub(repo, githubToken = '', channel = 'stable') {
   const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
   if (!/^[^/]+\/[^/]+$/.test(cleanRepo)) {
     throw new Error('GitHub 仓库格式应为 owner/repo');
   }
-  const url = `https://api.github.com/repos/${cleanRepo}/releases/latest`;
+  const useBeta = String(channel || '').toLowerCase() === 'beta';
+  const url = useBeta
+    ? `https://api.github.com/repos/${cleanRepo}/releases?per_page=5`
+    : `https://api.github.com/repos/${cleanRepo}/releases/latest`;
   const headers = {
     'Accept': 'application/vnd.github+json',
-    'User-Agent': `ModelDial-Detector-Desktop/${getAppVersion()}`
+    'User-Agent': `Mita-Detector-Desktop/${getAppVersion()}`
   };
   if (githubToken) headers['Authorization'] = `Bearer ${githubToken}`;
   const res = await fetch(url, {
@@ -153,7 +176,11 @@ async function fetchManifestFromGithub(repo, githubToken = '') {
     }
     throw new Error(`GitHub Releases 返回 HTTP ${res.status}`);
   }
-  const rel = await res.json();
+  const payload = await res.json();
+  const rel = Array.isArray(payload)
+    ? (payload.find((r) => !r.draft) || null)
+    : payload;
+  if (!rel) throw new Error('未找到已发布的版本');
   const ver = String(rel.tag_name || rel.name || '').trim().replace(/^v/i, '');
   if (!ver) throw new Error('GitHub Release 缺少版本号 tag_name');
   const assets = Array.isArray(rel.assets) ? rel.assets : [];
@@ -205,7 +232,7 @@ export async function checkForUpdates({ manual = false, overrideManifestUrl = ''
   try {
     const latest = manifestUrl
       ? await fetchManifestFromUrl(manifestUrl)
-      : await fetchManifestFromGithub(githubRepo, githubToken);
+      : await fetchManifestFromGithub(githubRepo, githubToken, settings.channel);
 
     const hasUpdate = compareSemver(latest.version, currentVersion) > 0;
     const isSkipped = Boolean(settings.skippedVersion && compareSemver(settings.skippedVersion, latest.version) === 0 && !latest.mandatory);

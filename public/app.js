@@ -1,7 +1,7 @@
 /* ModelDial Detector Desktop — Codex-Native Dual-Pane UI + Timeline + Prompt Key Excerpts */
 
 const state = {
-  appVersion: '1.1.0',
+  appVersion: '1.2.0-beta.1',
   updateState: null,
   catalog: null,
   codex: null,
@@ -279,6 +279,7 @@ async function bootstrap() {
     populateModelSelects(data.catalog);
     renderCodexBanner(data.codex);
     populateProfiles();
+    maybeShowWelcomeModal();
     await loadProjectsList();
 
     // Poll once ~3.5s after boot to pick up background startup update check results
@@ -2291,9 +2292,35 @@ function pollHotUpdateProgress(targetVersion) {
   }, 550);
 }
 
+const WELCOME_DISMISS_KEY = 'mita_welcome_dismissed_v1';
+
+function maybeShowWelcomeModal(force = false) {
+  const modal = $('#welcome-modal');
+  if (!modal) return;
+  if (force || localStorage.getItem(WELCOME_DISMISS_KEY) !== '1') {
+    modal.classList.remove('hidden');
+  }
+}
+
+function closeWelcomeModal(neverAgain = false) {
+  if (neverAgain) {
+    localStorage.setItem(WELCOME_DISMISS_KEY, '1');
+    toast('已设为不再自动弹出，随时可点顶部「📢 公告」查看');
+  }
+  $('#welcome-modal')?.classList.add('hidden');
+}
+
 function bindEvents() {
   $$('.top-tab').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
   $$('[data-auto-source]').forEach((btn) => btn.addEventListener('click', () => setAutoSource(btn.dataset.autoSource)));
+
+  $('#btn-open-welcome')?.addEventListener('click', () => maybeShowWelcomeModal(true));
+  $('#btn-close-welcome-x')?.addEventListener('click', () => closeWelcomeModal(false));
+  $('#btn-welcome-ok')?.addEventListener('click', () => closeWelcomeModal(false));
+  $('#btn-welcome-never')?.addEventListener('click', () => closeWelcomeModal(true));
+  $('#welcome-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('#welcome-modal')) closeWelcomeModal(false);
+  });
 
   $('#btn-open-db-modal')?.addEventListener('click', () => openDbModal());
   $('#btn-close-db-modal')?.addEventListener('click', () => $('#db-modal')?.classList.add('hidden'));
@@ -2325,6 +2352,7 @@ function bindEvents() {
       $('#project-search')?.focus();
       $('#project-search')?.select();
     } else if (e.key === 'Escape') {
+      $('#welcome-modal')?.classList.add('hidden');
       $('#db-modal')?.classList.add('hidden');
       $('#update-modal')?.classList.add('hidden');
     }

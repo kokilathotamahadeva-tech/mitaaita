@@ -1,5 +1,5 @@
 {
-  "channel": "stable",
+  "channel": "beta",
   "manifestUrl": "",
   "githubRepo": "kokilathotamahadeva-tech/mitaaita",
   "autoCheckOnStartup": true,

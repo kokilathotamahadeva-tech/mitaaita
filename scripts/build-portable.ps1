@@ -19,12 +19,12 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppRoot = Split-Path -Parent $ScriptDir
 $OutDir = Split-Path -Parent $AppRoot
-$BundleName = 'ModelDial降智检测助手_便携版'
+$BundleName = '米塔检测_内测便携版'
 $BundleDir = Join-Path $OutDir $BundleName
 $BundleAppDir = Join-Path $BundleDir 'modeldial-detector'
 $ReleaseDir = Join-Path $OutDir 'release'
 $ZipPath = Join-Path $OutDir ($BundleName + '.zip')
-$ExePath = Join-Path $OutDir 'ModelDial降智检测助手.exe'
+$ExePath = Join-Path $OutDir '米塔检测.exe'
 
 # Read version from package.json unless overridden
 $PkgPath = Join-Path $AppRoot 'package.json'
@@ -55,7 +55,7 @@ if (Test-Path -LiteralPath $BundleDir) {
 }
 New-Item -ItemType Directory -Path $BundleAppDir -Force | Out-Null
 
-Copy-Item -LiteralPath $ExePath -Destination (Join-Path $BundleDir 'ModelDial降智检测助手.exe')
+Copy-Item -LiteralPath $ExePath -Destination (Join-Path $BundleDir '米塔检测.exe')
 Copy-Item -LiteralPath $PkgPath -Destination (Join-Path $BundleAppDir 'package.json')
 
 # Copy update-config.json (injecting ManifestUrl/GithubRepo if provided via CLI flags)
@@ -86,12 +86,13 @@ New-Item -ItemType Directory -Path $RuntimeDst -Force | Out-Null
 Copy-Item -LiteralPath $NodeExeSrc -Destination (Join-Path $RuntimeDst 'node.exe')
 
 $ReadmeText = @"
-ModelDial 降智检测助手 v$Version · 新电脑零依赖便携版
+米塔检测 v$Version（内测版）· 新电脑零依赖便携版
 ========================================================
+官方模型对比站：https://compare.mitaaita.com/
 
-1. 直接双击本目录下的「ModelDial降智检测助手.exe」即可启动，无需安装 Node.js 或任何依赖。
+1. 直接双击本目录下的「米塔检测.exe」即可启动，无需安装 Node.js 或任何依赖。
 2. 首次启动自动探测本机全部 AI 客户端（Codex、Antigravity、Claude Code、Cursor、Gemini CLI、Cline / Roo）并建立本地 SQLite 统一索引表。
-3. 后续打开采用单趟增量同步，未变动的历史对话直接跳过；左上角可一键切换「🌐 全部厂商」或单厂商。
+3. 后续打开采用单趟并发增量同步，未变动的历史对话直接跳过；左上角可一键切换「🌐 全部厂商」或单厂商。
 4. 点击右上角「🗄️ 建表/导出」可导出 Excel 兼容 CSV 报表或备份/合并整库 .sqlite。
 5. 点击右上角版本号按钮「v$Version」可检查新版本、配置更新源，有新版本时支持一键校验 SHA-256 并热更新（完整保留本地数据）。
 "@
@@ -110,18 +111,18 @@ $mb = [math]::Round($zipInfo.Length / 1MB, 2)
 
 # 5. Generate ready-to-upload release/latest.json manifest
 New-Item -ItemType Directory -Path $ReleaseDir -Force | Out-Null
-$ZipFileName = "ModelDial-Detector-Portable-v$Version.zip"
+$ZipFileName = "Mita-Detector-Portable-v$Version.zip"
 $DownloadUrl = if (-not [string]::IsNullOrWhiteSpace($DownloadBaseUrl)) {
   ($DownloadBaseUrl.TrimEnd('/')) + '/' + $ZipFileName
 } else {
-  "https://your-host.example.com/modeldial/$ZipFileName"
+  "https://your-host.example.com/mita/$ZipFileName"
 }
 $ManifestObj = [ordered]@{
   version = $Version
   releasedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
   minVersion = '1.0.0'
   mandatory = $false
-  title = "ModelDial 降智检测助手 v$Version"
+  title = "米塔检测 v$Version（内测版）"
   notes = $Notes
   downloadUrl = $DownloadUrl
   releasePageUrl = if (-not [string]::IsNullOrWhiteSpace($ReleasePageUrl)) { $ReleasePageUrl } else { $DownloadUrl }

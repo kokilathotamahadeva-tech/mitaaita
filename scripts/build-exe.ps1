@@ -5,7 +5,7 @@ $OutDir = Split-Path -Parent $AppRoot
 $LauncherDir = Join-Path $AppRoot 'launcher'
 $IconFile = Join-Path $LauncherDir 'app.ico'
 $SourceFile = Join-Path $LauncherDir 'Program.cs'
-$OutExe = Join-Path $OutDir 'ModelDial降智检测助手.exe'
+$OutExe = Join-Path $OutDir '米塔检测.exe'
 $CscPath = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 
 if (-not (Test-Path $CscPath)) {

@@ -3,10 +3,10 @@
   [string]$GithubRepo = 'kokilathotamahadeva-tech/mitaaita',
   [string]$ManifestUrl = '',
   [string[]]$Notes = @(
-    '首个完整安装版：原生 Windows 图形化安装向导（免管理员权限，自动配置桌面/开始菜单快捷方式与系统卸载项）',
-    '多厂商自动探测与本地统一 SQLite 5 表增量索引（支持 Codex / Antigravity / Claude Code / Cursor / Gemini CLI / Cline）',
-    '100 分倒扣制降智评估、逐轮提示词比例表、单项目降智赛跑图与总 Token 每日/每周趋势统计',
-    '内置应用内更新检查与 SHA-256 校验一键热更新（覆盖升级完整保留本地 data 目录）'
+    '正式更名为「米塔检测」并发布 v1.2.0-beta.1 内测版',
+    '顶部与欢迎公告新增官方模型对比站 https://compare.mitaaita.com/ 快捷入口，不影响原有检测流程',
+    '新增默认启动欢迎公告（功能简介 + 广告位），支持一键「不再弹出」',
+    '支持 beta 内测更新通道、多厂商 SQLite 自动建表、Token 每日/每周统计与一键热更新'
   )
 )
 
@@ -46,13 +46,13 @@ Write-Host "[installer] Step 1/4: Building portable bundle v$Version ..."
 if ($LASTEXITCODE -ne 0) { throw 'build-portable.ps1 失败' }
 
 New-Item -ItemType Directory -Path $ReleaseDir -Force | Out-Null
-$PortableZipSrc = Join-Path $OutDir 'ModelDial降智检测助手_便携版.zip'
-$PortableZipDst = Join-Path $ReleaseDir "ModelDial-Detector-Portable-v$Version.zip"
+$PortableZipSrc = Join-Path $OutDir '米塔检测_内测便携版.zip'
+$PortableZipDst = Join-Path $ReleaseDir "Mita-Detector-Portable-v$Version.zip"
 Copy-Item -LiteralPath $PortableZipSrc -Destination $PortableZipDst -Force
 
 # 2. Compile Uninstaller EXE
-Write-Host '[installer] Step 2/4: Compiling UninstallModelDial.exe ...'
-$UninstExe = Join-Path $InstallerDir 'UninstallModelDial.exe'
+Write-Host '[installer] Step 2/4: Compiling UninstallMitaDetector.exe ...'
+$UninstExe = Join-Path $InstallerDir 'UninstallMitaDetector.exe'
 $UninstSrc = Join-Path $InstallerDir 'UninstallProgram.cs'
 & $CscPath /nologo /target:winexe /optimize+ /utf8output `
   /win32icon:$IconFile `
@@ -63,9 +63,9 @@ $UninstSrc = Join-Path $InstallerDir 'UninstallProgram.cs'
   $UninstSrc
 if ($LASTEXITCODE -ne 0) { throw '编译卸载程序失败' }
 
-# 3. Compile single-file WinForms Setup Wizard EXE with embedded payload.zip + UninstallModelDial.exe
-Write-Host "[installer] Step 3/4: Compiling ModelDial-Detector-Setup-v$Version.exe ..."
-$SetupExe = Join-Path $ReleaseDir "ModelDial-Detector-Setup-v$Version.exe"
+# 3. Compile single-file WinForms Setup Wizard EXE with embedded payload.zip + UninstallMitaDetector.exe
+Write-Host "[installer] Step 3/4: Compiling Mita-Detector-Setup-v$Version.exe ..."
+$SetupExe = Join-Path $ReleaseDir "Mita-Detector-Setup-v$Version.exe"
 $SetupSrc = Join-Path $InstallerDir 'SetupProgram.cs'
 $NetRefDir = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319'
 & $CscPath /nologo /target:winexe /optimize+ /utf8output `
@@ -84,7 +84,7 @@ if ($LASTEXITCODE -ne 0) { throw '编译图形化安装包失败' }
 Remove-Item -LiteralPath $UninstExe -Force -ErrorAction SilentlyContinue
 
 # Also copy a convenient top-level Setup EXE for immediate local use
-Copy-Item -LiteralPath $SetupExe -Destination (Join-Path $OutDir "ModelDial降智检测助手_安装包_v$Version.exe") -Force
+Copy-Item -LiteralPath $SetupExe -Destination (Join-Path $OutDir "米塔检测_内测安装包_v$Version.exe") -Force
 
 # 4. Generate SHA256SUMS.txt + updated latest.json
 Write-Host '[installer] Step 4/4: Computing SHA-256 checksums & release manifest...'
@@ -94,8 +94,8 @@ $setupSha = (Get-FileHash -LiteralPath $SetupExe -Algorithm SHA256).Hash.ToLower
 $zipSha = (Get-FileHash -LiteralPath $PortableZipDst -Algorithm SHA256).Hash.ToLowerInvariant()
 
 $ShaLines = @(
-  "$setupSha  ModelDial-Detector-Setup-v$Version.exe",
-  "$zipSha  ModelDial-Detector-Portable-v$Version.zip"
+  "$setupSha  Mita-Detector-Setup-v$Version.exe",
+  "$zipSha  Mita-Detector-Portable-v$Version.zip"
 )
 $ShaPath = Join-Path $ReleaseDir 'SHA256SUMS.txt'
 [System.IO.File]::WriteAllText($ShaPath, ($ShaLines -join "`r`n") + "`r`n", [System.Text.UTF8Encoding]::new($false))
@@ -106,10 +106,10 @@ $ManifestObj = [ordered]@{
   minVersion = '1.0.0'
   mandatory = $false
   requiresInstaller = $false
-  title = "ModelDial 降智检测助手 v$Version"
+  title = "米塔检测 v$Version（内测版）"
   notes = $Notes
-  downloadUrl = "$DownloadBaseUrl/ModelDial-Detector-Portable-v$Version.zip"
-  installerUrl = "$DownloadBaseUrl/ModelDial-Detector-Setup-v$Version.exe"
+  downloadUrl = "$DownloadBaseUrl/Mita-Detector-Portable-v$Version.zip"
+  installerUrl = "$DownloadBaseUrl/Mita-Detector-Setup-v$Version.exe"
   releasePageUrl = $ReleasePageUrl
   sha256 = $zipSha
   installerSha256 = $setupSha

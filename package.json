@@ -1,7 +1,7 @@
 {
-    "name":  "modeldial-detector-desktop",
-    "version":  "1.1.0",
-    "description":  "ModelDial 降智检测本地桌面助手 — 支持多厂商自动探测建表、Token消耗统计、Codex/API一键检测与自动更新",
+    "name":  "mita-detector-desktop",
+    "version":  "1.2.0-beta.1",
+    "description":  "米塔检测（内测版）— 本地 AI 降智检测、多厂商 SQLite 自动建表、Token 消耗统计与 90 模型离线 WASM 指纹实测桌面应用",
     "type":  "module",
     "private":  true,
     "scripts":  {
@@ -9,7 +9,8 @@
                     "sync-bank":  "node scripts/sync-bank.mjs",
                     "test:engine":  "node scripts/test-engine.mjs",
                     "test:e2e":  "node scripts/verify-e2e.mjs",
-                    "test:mv":  "node scripts/verify-multivendor.mjs"
+                    "test:mv":  "node scripts/verify-multivendor.mjs",
+                    "test:updater":  "node scripts/verify-updater.mjs"
                 },
     "engines":  {
                     "node":  "\u003e=22.5.0"

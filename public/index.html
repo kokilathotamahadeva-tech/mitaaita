@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ModelDial 降智检测助手</title>
+  <title>米塔检测 · 内测版</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -11,8 +11,9 @@
     <!-- Top Compact Desktop Header with Mode Tabs -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo">MD</div>
-        <div class="brand-title">ModelDial 降智检测助手</div>
+        <div class="brand-logo">米塔</div>
+        <div class="brand-title">米塔检测</div>
+        <span class="beta-tag">内测版</span>
       </div>
 
       <nav class="top-tabs">
@@ -26,11 +27,25 @@
         <span id="pill-engine" class="status-pill pill-neutral">指纹库加载中...</span>
         <span id="pill-codex" class="status-pill pill-neutral">Codex...</span>
         <button id="btn-open-db-modal" class="btn btn-ghost btn-sm" title="多厂商自动探测、本地 SQLite 建表与报表导出">🗄️ 建表/导出</button>
-        <button id="btn-open-update-modal" class="btn btn-ghost btn-sm" title="检查软件更新与配置更新源">v1.1.0</button>
+        <button id="btn-open-update-modal" class="btn btn-ghost btn-sm" title="检查软件更新与配置更新源">v1.2.0-beta.1</button>
         <button id="btn-sync-bank" class="btn btn-ghost btn-sm" title="同步最新 90 模型指纹库">↻ 同步</button>
         <button id="btn-theme" class="btn btn-ghost btn-sm" title="切换明暗主题">◐</button>
       </div>
     </header>
+
+    <!-- PROMINENT NON-INTRUSIVE AD BILLBOARD (compare.mitaaita.com) -->
+    <div class="mita-billboard" id="mita-billboard">
+      <a class="billboard-main-link" href="https://compare.mitaaita.com/" target="_blank" rel="noopener">
+        <span class="billboard-pill">🔥 推荐广告</span>
+        <span class="billboard-title">米塔 AI 模型对比站</span>
+        <span class="billboard-url">https://compare.mitaaita.com/</span>
+        <span class="billboard-desc">主流大模型横向对比与选型参考，搭配「米塔检测」本地降智诊断更高效</span>
+      </a>
+      <div class="billboard-right">
+        <a class="billboard-cta" href="https://compare.mitaaita.com/" target="_blank" rel="noopener">立即访问 →</a>
+        <button id="btn-open-welcome" class="billboard-notice-btn" type="button" title="查看软件介绍与内测公告">📢 公告</button>
+      </div>
+    </div>
 
     <!-- IN-APP NEW VERSION UPDATE NOTIFICATION BAR (Shown automatically when newer release found) -->
     <div id="update-banner" class="update-banner hidden">
@@ -425,6 +440,61 @@
       </div>
       <div id="db-modal-body" class="modal-body">
         <div class="empty-state"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEFAULT WELCOME ANNOUNCEMENT & AD MODAL -->
+  <div id="welcome-modal" class="modal-backdrop hidden">
+    <div class="modal-card welcome-card">
+      <div class="welcome-hero">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="welcome-ver-chip">v1.2.0-beta.1 内测版</span>
+            <span style="font-size:12px;opacity:0.86;">所有本地对话与分析均在本机离线完成 · 隐私零上传</span>
+          </div>
+          <h2 style="margin:8px 0 2px;font-size:20px;color:#fff;">👋 欢迎使用「米塔检测」</h2>
+          <div style="font-size:12.5px;color:rgba(255,255,255,0.88);">一站式本地 AI 降智诊断、多厂商对话分析与 90 模型离线 WASM 指纹实测工具</div>
+        </div>
+        <button id="btn-close-welcome-x" class="welcome-close-x" title="关闭">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding:18px 20px;">
+        <div class="welcome-features-grid">
+          <div class="welcome-feat-item">
+            <strong>📂 多厂商自动探测建表</strong>
+            <div class="hint">自动识别 Codex、Antigravity、Claude Code、Cursor、Gemini CLI、Cline 本地记录并建立高速 SQLite 增量索引。</div>
+          </div>
+          <div class="welcome-feat-item">
+            <strong>📊 100 分倒扣制降智评估</strong>
+            <div class="hint">未降智满血 100 分，降智逐项扣分；支持逐轮提示词比例表、中途换模拆分子项与时间轴赛跑回放。</div>
+          </div>
+          <div class="welcome-feat-item">
+            <strong>🪙 Token 统计与报表导出</strong>
+            <div class="hint">实时汇总今日 / 本周 / 累计总 Token 消耗趋势，支持一键导出 Excel 报表与 `.sqlite` 整库迁移。</div>
+          </div>
+          <div class="welcome-feat-item">
+            <strong>🔬 90 模型 WASM 指纹实测</strong>
+            <div class="hint">内置离线指纹库与上下文 Fork 实测，支持应用内自动检查新版本并一键保留数据热更新。</div>
+          </div>
+        </div>
+
+        <div class="welcome-ad-box">
+          <div style="min-width:0;flex:1;">
+            <div class="welcome-ad-tag">🔥 官方推荐 · AI 模型对比平台</div>
+            <div class="welcome-ad-title">米塔对比站 · <a href="https://compare.mitaaita.com/" target="_blank" rel="noopener">https://compare.mitaaita.com/</a></div>
+            <div class="welcome-ad-sub">想知道不同大模型谁更稳、谁更强？上米塔对比站直观横向对比，搭配「米塔检测」本地降智追踪，选模不踩坑！</div>
+          </div>
+          <a class="btn btn-primary" href="https://compare.mitaaita.com/" target="_blank" rel="noopener" style="white-space:nowrap;flex-shrink:0;">🚀 立即访问对比站 →</a>
+        </div>
+
+        <div class="welcome-footer">
+          <button id="btn-welcome-never" class="btn btn-ghost btn-sm" type="button">不再弹出</button>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="hint" style="font-size:11.5px;">后续可随时点击顶部「📢 公告」重新查看</span>
+            <button id="btn-welcome-ok" class="btn btn-primary" type="button">开始使用米塔检测</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

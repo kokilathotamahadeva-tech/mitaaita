@@ -1,6 +1,8 @@
-# ModelDial 降智检测助手 (Desktop)
+# 米塔检测 (Mita Detector · 内测版)
 
-本地化的 **AI 对话降智诊断、多厂商对话分析与 ModelDial 90 模型 WASM 指纹实测** Windows 桌面应用。所有本地聊天记录扫描、SQLite 建表、Token 统计与指纹推理均在本机离线完成，**绝不上传任何用户对话内容**。
+> 🔗 **官方模型对比站**：[https://compare.mitaaita.com/](https://compare.mitaaita.com/)
+
+本地化的 **AI 对话降智诊断、多厂商对话分析、Token 消耗统计与 ModelDial 90 模型 WASM 指纹实测** Windows 桌面应用。所有本地聊天记录扫描、SQLite 建表、Token 统计与指纹推理均在本机离线完成，**绝不上传任何用户对话内容**。
 
 ## 核心功能
 
@@ -23,11 +25,11 @@
 
 前往本仓库 **Releases** 页面下载：
 
-1. **标准安装版（推荐）**：`ModelDial-Detector-Setup-vX.Y.Z.exe`
-   - 双击图形化安装向导即可完成安装（默认安装至 `%LOCALAPPDATA%\Programs\ModelDial降智检测助手`，无需管理员权限，自动创建桌面/开始菜单快捷方式并注册到系统「应用和功能」卸载列表）。
+1. **标准安装版（推荐）**：`Mita-Detector-Setup-vX.Y.Z.exe`
+   - 双击图形化安装向导即可完成安装（默认安装至 `%LOCALAPPDATA%\Programs\米塔检测`，无需管理员权限，自动创建桌面/开始菜单快捷方式并注册到系统「应用和功能」卸载列表）。
    - *注：因未购买付费 EV 代码签名证书，首次运行若 Windows SmartScreen 弹出「未知发布者」，请核对 Release 页提供的 SHA-256 后点击「更多信息」→「仍要运行」。*
-2. **零依赖便携版**：`ModelDial-Detector-Portable-vX.Y.Z.zip`
-   - 解压后直接双击 `ModelDial降智检测助手.exe` 即用（已内置精简 Node 运行时，无需目标电脑安装 Node.js）。
+2. **零依赖便携版**：`Mita-Detector-Portable-vX.Y.Z.zip`
+   - 解压后直接双击 `米塔检测.exe` 即用（已内置精简 Node 运行时，无需目标电脑安装 Node.js）。
 
 ## 源码运行与打包
 

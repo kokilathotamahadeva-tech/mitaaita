@@ -8,17 +8,17 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ModelDial 降智检测助手 卸载程序")]
-[assembly: AssemblyProduct("ModelDial 降智检测助手")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyTitle("米塔检测 卸载程序")]
+[assembly: AssemblyProduct("米塔检测")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ModelDialUninstaller
 {
     static class UninstallProgram
     {
-        private const string UninstallRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModelDialDetector";
-        private const string ShortcutName = "ModelDial 降智检测助手.lnk";
+        private const string UninstallRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MitaDetector";
+        private const string ShortcutName = "米塔检测.lnk";
 
         [STAThread]
         static void Main(string[] args)
@@ -56,7 +56,7 @@ namespace ModelDialUninstaller
                 if (!silent)
                 {
                     string extra = keepData ? "\n\n您的本地历史数据（data 目录）已保留。" : "\n\n所有程序文件与本地数据均已清除。";
-                    MessageBox.Show("ModelDial 降智检测助手已卸载完成。" + extra, "卸载完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("米塔检测已卸载完成。" + extra, "卸载完成", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             catch (Exception ex)
@@ -95,9 +95,12 @@ namespace ModelDialUninstaller
 
             try
             {
-                foreach (Process p in Process.GetProcessesByName("ModelDial降智检测助手"))
+                foreach (string procName in new[] { "米塔检测", "ModelDial降智检测助手" })
                 {
-                    try { p.CloseMainWindow(); if (!p.WaitForExit(1500)) p.Kill(); } catch { }
+                    foreach (Process p in Process.GetProcessesByName(procName))
+                    {
+                        try { p.CloseMainWindow(); if (!p.WaitForExit(1500)) p.Kill(); } catch { }
+                    }
                 }
             }
             catch { }
@@ -124,7 +127,7 @@ namespace ModelDialUninstaller
 
             string startMenuDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                "ModelDial 降智检测助手"
+                "米塔检测"
             );
             DeleteSafeDir(startMenuDir);
 
@@ -132,6 +135,7 @@ namespace ModelDialUninstaller
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallRegSubKey, false); } catch { }
 
             // Delete installed app binaries and engine (optionally preserving data/)
+            DeleteSafeFile(Path.Combine(installDir, "米塔检测.exe"));
             DeleteSafeFile(Path.Combine(installDir, "ModelDial降智检测助手.exe"));
             DeleteSafeFile(Path.Combine(installDir, "新电脑使用说明.txt"));
 
@@ -162,7 +166,7 @@ namespace ModelDialUninstaller
 
         public UninstallForm(string installDir)
         {
-            Text = "卸载 ModelDial 降智检测助手";
+            Text = "卸载 米塔检测";
             Size = new Size(460, 230);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -173,7 +177,7 @@ namespace ModelDialUninstaller
 
             Label lblTitle = new Label
             {
-                Text = "确定要卸载 ModelDial 降智检测助手 吗？",
+                Text = "确定要卸载 米塔检测 吗？",
                 Font = new Font("Microsoft YaHei UI", 11.5f, FontStyle.Bold),
                 Location = new Point(22, 18),
                 AutoSize = true

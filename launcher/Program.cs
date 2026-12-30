@@ -7,11 +7,11 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("ModelDial 降智检测助手")]
-[assembly: AssemblyDescription("本地 90 模型 WASM 指纹引擎与逐对话框降智检测桌面应用")]
-[assembly: AssemblyProduct("ModelDial 降智检测助手")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyTitle("米塔检测")]
+[assembly: AssemblyDescription("米塔检测（内测版）— 本地多厂商 AI 降智检测与 90 模型 WASM 指纹实测桌面应用")]
+[assembly: AssemblyProduct("米塔检测")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ModelDialDetectorApp
 {
@@ -31,7 +31,7 @@ namespace ModelDialDetectorApp
             {
                 MessageBox.Show(
                     "未找到核心程序目录 modeldial-detector\\src\\server.mjs。\n请确保本程序与 modeldial-detector 文件夹位于同一目录下。",
-                    "ModelDial 降智检测助手",
+                    "米塔检测（内测版）",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -195,17 +195,21 @@ namespace ModelDialDetectorApp
             try { appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("打开降智检测窗口", null, (s, e) => OpenWindow(false));
+            menu.Items.Add("打开米塔检测窗口", null, (s, e) => OpenWindow(false));
             menu.Items.Add("在默认浏览器中打开", null, (s, e) => OpenWindow(true));
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("访问米塔对比站 (compare.mitaaita.com)", null, (s, e) =>
+            {
+                try { Process.Start(new ProcessStartInfo("https://compare.mitaaita.com/") { UseShellExecute = true }); } catch { }
+            });
             menu.Items.Add("打开数据与历史目录", null, (s, e) => OpenDataDir());
             menu.Items.Add("重启本地检测引擎", null, (s, e) => RestartEngine());
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("退出 ModelDial 降智检测助手", null, (s, e) => ExitApp());
+            menu.Items.Add("退出 米塔检测", null, (s, e) => ExitApp());
 
             _trayIcon = new NotifyIcon();
             _trayIcon.Icon = appIcon ?? SystemIcons.Application;
-            _trayIcon.Text = "ModelDial 降智检测助手（运行中）";
+            _trayIcon.Text = "米塔检测 · 内测版（运行中）";
             _trayIcon.ContextMenuStrip = menu;
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += (s, e) => OpenWindow(false);
@@ -227,8 +231,8 @@ namespace ModelDialDetectorApp
             if (string.IsNullOrEmpty(nodeExe))
             {
                 MessageBox.Show(
-                    "未检测到运行环境（runtime\\node.exe 或系统 Node.js 22.5+）。\n请使用完整便携版压缩包，或安装 Node.js 22.5+ 后再运行本程序。",
-                    "ModelDial 降智检测助手",
+                    "未检测到运行环境（runtime\\node.exe 或系统 Node.js 22.5+）。\n请使用完整安装包/便携版，或安装 Node.js 22.5+ 后再运行本程序。",
+                    "米塔检测",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -266,7 +270,7 @@ namespace ModelDialDetectorApp
                             Thread.Sleep(350);
                             if (!_exiting && EnsureServerRunning() && _trayIcon != null)
                             {
-                                _trayIcon.ShowBalloonTip(3000, "ModelDial 降智检测助手", "新版本已完成热更新并自动重启就绪！", ToolTipIcon.Info);
+                                _trayIcon.ShowBalloonTip(3000, "米塔检测", "新版本已完成热更新并自动重启就绪！", ToolTipIcon.Info);
                             }
                         });
                     }
@@ -306,7 +310,7 @@ namespace ModelDialDetectorApp
                     try { errText = File.ReadAllText(errPath); } catch { }
                     MessageBox.Show(
                         "本地指纹检测引擎启动失败：\n" + errText,
-                        "ModelDial 降智检测助手",
+                        "米塔检测",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
@@ -325,7 +329,7 @@ namespace ModelDialDetectorApp
 
             MessageBox.Show(
                 "本地指纹检测引擎启动超时，请查看 modeldial-detector\\data\\server-err.log",
-                "ModelDial 降智检测助手",
+                "米塔检测",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning
             );
@@ -353,7 +357,7 @@ namespace ModelDialDetectorApp
             StopServerCleanly();
             if (EnsureServerRunning())
             {
-                _trayIcon.ShowBalloonTip(2000, "ModelDial 降智检测助手", "本地指纹检测引擎已重启就绪。", ToolTipIcon.Info);
+                _trayIcon.ShowBalloonTip(2000, "米塔检测", "本地指纹检测引擎已重启就绪。", ToolTipIcon.Info);
                 OpenWindow(false);
             }
         }

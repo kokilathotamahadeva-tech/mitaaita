@@ -11,21 +11,21 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ModelDial 降智检测助手 安装向导")]
-[assembly: AssemblyDescription("ModelDial 降智检测助手 Windows 安装程序")]
-[assembly: AssemblyProduct("ModelDial 降智检测助手")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyTitle("米塔检测 安装向导")]
+[assembly: AssemblyDescription("米塔检测（内测版）Windows 安装程序")]
+[assembly: AssemblyProduct("米塔检测")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ModelDialSetup
 {
     static class SetupProgram
     {
-        public const string AppVersion = "1.1.0";
-        public const string AppDisplayName = "ModelDial 降智检测助手";
-        public const string UninstallRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ModelDialDetector";
-        public const string MainExeName = "ModelDial降智检测助手.exe";
-        public const string UninstallerExeName = "UninstallModelDial.exe";
+        public const string AppVersion = "1.2.0-beta.1";
+        public const string AppDisplayName = "米塔检测";
+        public const string UninstallRegSubKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\MitaDetector";
+        public const string MainExeName = "米塔检测.exe";
+        public const string UninstallerExeName = "UninstallMitaDetector.exe";
 
         [STAThread]
         static void Main(string[] args)
@@ -63,7 +63,7 @@ namespace ModelDialSetup
             string defaultDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Programs",
-                "ModelDial降智检测助手"
+                "米塔检测"
             );
             string targetDir = string.IsNullOrWhiteSpace(customDir) ? defaultDir : customDir;
 
@@ -187,7 +187,7 @@ namespace ModelDialSetup
                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                     SetupProgram.AppDisplayName + ".lnk"
                 );
-                CreateShortcut(desktopLnk, mainExePath, targetDir, "ModelDial 本地 AI 降智检测与多厂商对话分析助手");
+                CreateShortcut(desktopLnk, mainExePath, targetDir, "米塔检测 · 本地 AI 降智检测与多厂商对话分析助手");
             }
 
             if (createStartMenuShortcut)
@@ -222,7 +222,9 @@ namespace ModelDialSetup
             {
                 string first = s.Substring(0, slash);
                 if (first.IndexOf("便携版", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    first.StartsWith("ModelDial", StringComparison.OrdinalIgnoreCase))
+                    first.StartsWith("ModelDial", StringComparison.OrdinalIgnoreCase) ||
+                    first.StartsWith("米塔检测", StringComparison.OrdinalIgnoreCase) ||
+                    first.StartsWith("Mita", StringComparison.OrdinalIgnoreCase))
                 {
                     return s.Substring(slash + 1);
                 }
@@ -256,9 +258,12 @@ namespace ModelDialSetup
 
             try
             {
-                foreach (Process p in Process.GetProcessesByName("ModelDial降智检测助手"))
+                foreach (string procName in new[] { "米塔检测", "ModelDial降智检测助手" })
                 {
-                    try { p.CloseMainWindow(); if (!p.WaitForExit(1500)) p.Kill(); } catch { }
+                    foreach (Process p in Process.GetProcessesByName(procName))
+                    {
+                        try { p.CloseMainWindow(); if (!p.WaitForExit(1500)) p.Kill(); } catch { }
+                    }
                 }
             }
             catch { }
@@ -294,9 +299,9 @@ namespace ModelDialSetup
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(SetupProgram.UninstallRegSubKey))
             {
                 if (key == null) return;
-                key.SetValue("DisplayName", SetupProgram.AppDisplayName);
+                key.SetValue("DisplayName", SetupProgram.AppDisplayName + " (内测版)");
                 key.SetValue("DisplayVersion", SetupProgram.AppVersion);
-                key.SetValue("Publisher", "ModelDial Detector Desktop");
+                key.SetValue("Publisher", "米塔检测 (compare.mitaaita.com)");
                 key.SetValue("InstallLocation", targetDir);
                 key.SetValue("DisplayIcon", mainExePath + ",0");
                 key.SetValue("UninstallString", "\"" + uninstallerPath + "\"");
@@ -323,7 +328,7 @@ namespace ModelDialSetup
 
         public SetupForm(string initialDir, bool defaultLaunch)
         {
-            Text = SetupProgram.AppDisplayName + " v" + SetupProgram.AppVersion + " 安装向导";
+            Text = SetupProgram.AppDisplayName + " v" + SetupProgram.AppVersion + " 内测版 · 安装向导";
             Size = new Size(540, 365);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -341,7 +346,7 @@ namespace ModelDialSetup
             };
             header.Controls.Add(new Label
             {
-                Text = SetupProgram.AppDisplayName + "  v" + SetupProgram.AppVersion,
+                Text = SetupProgram.AppDisplayName + "  v" + SetupProgram.AppVersion + " 内测版",
                 ForeColor = Color.White,
                 Font = new Font("Microsoft YaHei UI", 13.5f, FontStyle.Bold),
                 Location = new Point(22, 14),
@@ -349,7 +354,7 @@ namespace ModelDialSetup
             });
             header.Controls.Add(new Label
             {
-                Text = "内置零依赖运行时 · 支持多厂商自动建表、Token 统计与一键热更新（覆盖安装保留数据）",
+                Text = "多厂商本地 AI 降智检测 · 官方模型对比站 compare.mitaaita.com（覆盖安装保留数据）",
                 ForeColor = Color.FromArgb(203, 213, 225),
                 Font = new Font("Microsoft YaHei UI", 8.5f),
                 Location = new Point(23, 46),
@@ -379,7 +384,7 @@ namespace ModelDialSetup
                 using (FolderBrowserDialog fbd = new FolderBrowserDialog())
                 {
                     fbd.SelectedPath = _txtDir.Text;
-                    fbd.Description = "选择 ModelDial 降智检测助手 的安装文件夹";
+                    fbd.Description = "选择 米塔检测 的安装文件夹";
                     if (fbd.ShowDialog() == DialogResult.OK)
                     {
                         _txtDir.Text = fbd.SelectedPath;
