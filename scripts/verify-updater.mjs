@@ -16,8 +16,24 @@ const APP_PORT = 18998;
 
 function zipDir(srcDir, dstZip) {
   return new Promise((resolve, reject) => {
-    const ps = `$ProgressPreference='SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${srcDir.replace(/'/g, "''")}', '${dstZip.replace(/'/g, "''")}')`;
-    execFile('powershell.exe', ['-NoProfile', '-Command', ps], { windowsHide: true }, (err, stdout, stderr) => {
+    if (process.platform === 'win32') {
+      const ps = `$ProgressPreference='SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('${srcDir.replace(/'/g, "''")}', '${dstZip.replace(/'/g, "''")}')`;
+      execFile('powershell.exe', ['-NoProfile', '-Command', ps], { windowsHide: true }, (err, stdout, stderr) => {
+        if (err) reject(new Error(stderr || err.message));
+        else resolve(stdout);
+      });
+      return;
+    }
+    const py = [
+      'import os, sys, zipfile',
+      'src, dst = sys.argv[1], sys.argv[2]',
+      'with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as z:',
+      '  for r, _, fs in os.walk(src):',
+      '    for f in fs:',
+      '      p = os.path.join(r, f)',
+      '      z.write(p, os.path.relpath(p, src))'
+    ].join('\n');
+    execFile('python3', ['-c', py, srcDir, dstZip], (err, stdout, stderr) => {
       if (err) reject(new Error(stderr || err.message));
       else resolve(stdout);
     });

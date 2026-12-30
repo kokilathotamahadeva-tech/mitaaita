@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { getDataDir } from './paths.mjs';
 import {
   getEngine,
   getCatalog,
@@ -128,22 +129,46 @@ async function readBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
-function readWindowsClipboard() {
+function execClipboardTool(cmd, args) {
   return new Promise((resolve, reject) => {
-    if (process.platform !== 'win32') {
-      reject(new Error('仅 Windows 支持一键系统剪贴板读取'));
-      return;
-    }
-    execFile(
-      'powershell.exe',
-      ['-NoProfile', '-Command', '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw'],
-      { windowsHide: true, timeout: 4000, maxBuffer: 2 * 1024 * 1024 },
-      (err, stdout) => {
-        if (err) reject(new Error('无法读取剪贴板，请直接 Ctrl+V 粘贴'));
-        else resolve(stdout || '');
-      }
-    );
+    execFile(cmd, args, { windowsHide: true, timeout: 4000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => {
+      if (err) reject(err);
+      else resolve(stdout || '');
+    });
   });
+}
+
+async function readSystemClipboard() {
+  if (process.platform === 'win32') {
+    try {
+      return await execClipboardTool('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw'
+      ]);
+    } catch {
+      throw new Error('无法读取剪贴板，请直接 Ctrl+V 粘贴');
+    }
+  }
+  if (process.platform === 'darwin') {
+    try {
+      return await execClipboardTool('pbpaste', []);
+    } catch {
+      throw new Error('无法读取 macOS 剪贴板，请直接 Cmd+V 粘贴');
+    }
+  }
+  // Linux: try Wayland (wl-paste), then X11 (xclip / xsel)
+  const linuxTools = [
+    ['wl-paste', ['--no-newline']],
+    ['xclip', ['-o', '-selection', 'clipboard']],
+    ['xsel', ['--clipboard', '--output']]
+  ];
+  for (const [cmd, args] of linuxTools) {
+    try {
+      return await execClipboardTool(cmd, args);
+    } catch {}
+  }
+  throw new Error('无法读取 Linux 剪贴板（可安装 wl-clipboard / xclip），或直接 Ctrl+V 粘贴');
 }
 
 async function fetchLiveStatusSummary() {
@@ -480,7 +505,7 @@ async function handleApi(req, res, urlObj) {
     }
 
     if (method === 'GET' && pathname === '/api/clipboard') {
-      const text = await readWindowsClipboard();
+      const text = await readSystemClipboard();
       return sendJson(res, 200, { text });
     }
 
@@ -882,7 +907,7 @@ async function main() {
   scheduleBackgroundUpdateCheck();
 
   // Write active port file so launcher script knows which port to open in native desktop window
-  const portFile = path.resolve(__dirname, '..', 'data', 'active-port.txt');
+  const portFile = path.join(getDataDir(), 'active-port.txt');
   await fs.mkdir(path.dirname(portFile), { recursive: true });
   await fs.writeFile(portFile, String(port), 'utf8');
 

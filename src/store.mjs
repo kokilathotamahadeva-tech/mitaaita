@@ -1,13 +1,21 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { getDataDir } from './paths.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(__dirname, '..', 'data');
-const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
-const PROFILES_FILE = path.join(DATA_DIR, 'profiles.json');
-const AUDITS_FILE = path.join(DATA_DIR, 'project-audits.json');
+function getDataFiles() {
+  const dir = getDataDir();
+  return {
+    dir,
+    history: path.join(dir, 'history.json'),
+    profiles: path.join(dir, 'profiles.json'),
+    audits: path.join(dir, 'project-audits.json')
+  };
+}
+const DATA_DIR = getDataDir();
+const HISTORY_FILE = getDataFiles().history;
+const PROFILES_FILE = getDataFiles().profiles;
+const AUDITS_FILE = getDataFiles().audits;
 
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });

@@ -13,6 +13,12 @@ import {
 export function resolveCursorUserDir(customDir) {
   if (customDir && String(customDir).trim()) return String(customDir).trim();
   if (process.env.CURSOR_USER_DIR) return process.env.CURSOR_USER_DIR;
+  if (process.platform === 'darwin') {
+    return path.join(os.homedir(), 'Library', 'Application Support', 'Cursor', 'User');
+  }
+  if (process.platform === 'linux') {
+    return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Cursor', 'User');
+  }
   return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Cursor', 'User');
 }
 
@@ -213,7 +219,11 @@ export const cursorAdapter = {
   id: 'cursor',
   displayName: 'Cursor',
   shortBadge: 'Cursor',
-  defaultHint: '默认 %APPDATA%\\Cursor\\User',
+  defaultHint: process.platform === 'darwin'
+    ? '默认 ~/Library/Application Support/Cursor/User'
+    : process.platform === 'linux'
+      ? '默认 ~/.config/Cursor/User'
+      : '默认 %APPDATA%\\Cursor\\User',
 
   async scan(customDir = '') {
     const userDir = resolveCursorUserDir(customDir);

@@ -12,7 +12,14 @@ import {
 export function resolveClineDirs(customDir) {
   if (customDir && String(customDir).trim()) return [String(customDir).trim()];
   if (process.env.CLINE_TASKS_DIR) return [process.env.CLINE_TASKS_DIR];
-  const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  let appData;
+  if (process.platform === 'darwin') {
+    appData = path.join(os.homedir(), 'Library', 'Application Support');
+  } else if (process.platform === 'linux') {
+    appData = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  } else {
+    appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  }
   return [
     path.join(appData, 'Code', 'User', 'globalStorage', 'saoudrizwan.claude-dev', 'tasks'),
     path.join(appData, 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'tasks')

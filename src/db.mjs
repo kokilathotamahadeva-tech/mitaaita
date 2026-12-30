@@ -4,16 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+import { getDataDir } from './paths.mjs';
 
 let _db = null;
 let _dbPath = null;
 
 export function getDbPath() {
   if (process.env.MODELDIAL_DB_PATH) return process.env.MODELDIAL_DB_PATH;
-  return path.join(ROOT, 'data', 'modeldial-cache.sqlite');
+  return path.join(getDataDir(), 'modeldial-cache.sqlite');
 }
 
 export function getDb() {

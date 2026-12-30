@@ -3,12 +3,11 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { APP_ROOT, getDataDir, isAppRootWritable } from './paths.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = APP_ROOT;
 const DEFAULT_CONFIG_PATH = path.join(ROOT, 'update-config.json');
-const USER_SETTINGS_PATH = path.join(ROOT, 'data', 'update-settings.json');
+const USER_SETTINGS_PATH = path.join(getDataDir(), 'update-settings.json');
 const PKG_PATH = path.join(ROOT, 'package.json');
 
 let _cachedVersion = null;
@@ -125,28 +124,90 @@ function normalizeNotes(notes) {
   return [];
 }
 
+function getCurrentPlatformKey() {
+  const p = process.platform;
+  const a = process.arch === 'arm64' ? 'arm64' : 'x64';
+  return `${p}-${a}`;
+}
+
+function escapeRegExp(s) {
+  return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function extractShaForAsset(body, assetName) {
+  const text = String(body || '');
+  if (assetName) {
+    const namedRe = new RegExp(`${escapeRegExp(assetName)}[^a-f0-9]{0,24}([a-f0-9]{64})`, 'i');
+    const m1 = text.match(namedRe);
+    if (m1) return m1[1].toLowerCase();
+    const revRe = new RegExp(`([a-f0-9]{64})\\s+\\*?${escapeRegExp(assetName)}`, 'i');
+    const m2 = text.match(revRe);
+    if (m2) return m2[1].toLowerCase();
+  }
+  const fallback = text.match(/sha256[:\s`]+([a-f0-9]{64})/i);
+  return fallback ? fallback[1].toLowerCase() : '';
+}
+
+function pickPlatformAssets(assets) {
+  const list = Array.isArray(assets) ? assets : [];
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
+  if (process.platform === 'darwin') {
+    const hot = list.find((a) => new RegExp(`macOS-${arch}.*\\.tar\\.gz$`, 'i').test(a.name || ''))
+      || list.find((a) => /macOS.*\.tar\.gz$/i.test(a.name || ''))
+      || list.find((a) => /\.zip$/i.test(a.name || ''))
+      || null;
+    const inst = list.find((a) => new RegExp(`macOS-${arch}.*\\.dmg$`, 'i').test(a.name || ''))
+      || list.find((a) => /\.dmg$/i.test(a.name || ''))
+      || hot;
+    return { hotAsset: hot, installerAsset: inst };
+  }
+  if (process.platform === 'linux') {
+    const hot = list.find((a) => new RegExp(`Linux-${arch}.*\\.tar\\.gz$`, 'i').test(a.name || ''))
+      || list.find((a) => /Linux.*\.tar\.gz$/i.test(a.name || ''))
+      || list.find((a) => /\.zip$/i.test(a.name || ''))
+      || null;
+    const inst = list.find((a) => new RegExp(`Linux-${arch}.*\\.deb$`, 'i').test(a.name || ''))
+      || list.find((a) => /\.deb$/i.test(a.name || ''))
+      || hot;
+    return { hotAsset: hot, installerAsset: inst };
+  }
+  const hot = list.find((a) => /Portable.*\.zip$/i.test(a.name || ''))
+    || list.find((a) => /\.zip$/i.test(a.name || ''))
+    || null;
+  const inst = list.find((a) => /Setup.*\.exe$/i.test(a.name || ''))
+    || list.find((a) => /\.exe$/i.test(a.name || ''))
+    || null;
+  return { hotAsset: hot, installerAsset: inst };
+}
+
 async function fetchManifestFromUrl(manifestUrl) {
   const res = await fetch(manifestUrl, {
     headers: {
       'Accept': 'application/json',
-      'User-Agent': `ModelDial-Detector-Desktop/${getAppVersion()}`
+      'User-Agent': `Mita-Detector-Desktop/${getAppVersion()}`
     },
     signal: AbortSignal.timeout(9000)
   });
   if (!res.ok) throw new Error(`更新源返回 HTTP ${res.status}`);
   const data = await res.json();
   if (!data || !data.version) throw new Error('更新清单缺少 version 字段');
+  const platEntry = data.platforms && typeof data.platforms === 'object'
+    ? (data.platforms[getCurrentPlatformKey()] || null)
+    : null;
+  const downloadUrl = String(platEntry?.downloadUrl || data.downloadUrl || '').trim();
+  const installerUrl = String(platEntry?.installerUrl || data.installerUrl || '').trim();
+  const sha256 = String(platEntry?.sha256 || data.sha256 || '').trim().toLowerCase();
   return {
     sourceType: 'manifest',
     version: String(data.version).trim().replace(/^v/i, ''),
     releasedAt: data.releasedAt || data.publishedAt || null,
     title: data.title || `新版本 v${String(data.version).replace(/^v/i, '')}`,
     notes: normalizeNotes(data.notes || data.changelog || data.body),
-    downloadUrl: String(data.downloadUrl || '').trim(),
-    installerUrl: String(data.installerUrl || '').trim(),
-    requiresInstaller: Boolean(data.requiresInstaller),
-    releasePageUrl: String(data.releasePageUrl || data.downloadUrl || '').trim(),
-    sha256: String(data.sha256 || '').trim().toLowerCase(),
+    downloadUrl,
+    installerUrl,
+    requiresInstaller: Boolean(data.requiresInstaller) || !isAppRootWritable(),
+    releasePageUrl: String(data.releasePageUrl || installerUrl || downloadUrl || '').trim(),
+    sha256,
     mandatory: Boolean(data.mandatory),
     minVersion: data.minVersion || null
   };
@@ -184,11 +245,10 @@ async function fetchManifestFromGithub(repo, githubToken = '', channel = 'stable
   const ver = String(rel.tag_name || rel.name || '').trim().replace(/^v/i, '');
   if (!ver) throw new Error('GitHub Release 缺少版本号 tag_name');
   const assets = Array.isArray(rel.assets) ? rel.assets : [];
-  const zipAsset = assets.find((a) => /\.zip$/i.test(a.name || '')) || null;
-  const exeAsset = assets.find((a) => /\.exe$/i.test(a.name || '')) || null;
-  const shaMatch = String(rel.body || '').match(/sha256[:\s`]+([a-f0-9]{64})/i);
+  const { hotAsset, installerAsset } = pickPlatformAssets(assets);
+  const sha = extractShaForAsset(rel.body, hotAsset?.name || '');
   // Private repo asset download uses the API asset URL with Accept: application/octet-stream
-  const downloadUrl = githubToken && zipAsset?.url ? zipAsset.url : (zipAsset?.browser_download_url || '');
+  const downloadUrl = githubToken && hotAsset?.url ? hotAsset.url : (hotAsset?.browser_download_url || '');
   return {
     sourceType: 'github',
     version: ver,
@@ -196,10 +256,10 @@ async function fetchManifestFromGithub(repo, githubToken = '', channel = 'stable
     title: rel.name || `新版本 v${ver}`,
     notes: normalizeNotes(rel.body),
     downloadUrl,
-    installerUrl: exeAsset?.browser_download_url || '',
-    requiresInstaller: /\[requires-installer\]|需重新安装/i.test(String(rel.body || '')),
+    installerUrl: installerAsset?.browser_download_url || '',
+    requiresInstaller: /\[requires-installer\]|需重新安装/i.test(String(rel.body || '')) || !isAppRootWritable(),
     releasePageUrl: rel.html_url || `https://github.com/${cleanRepo}/releases`,
-    sha256: shaMatch ? shaMatch[1].toLowerCase() : '',
+    sha256: sha,
     mandatory: /\[mandatory\]|强制更新/i.test(String(rel.body || '')),
     minVersion: null
   };
@@ -312,32 +372,46 @@ export function scheduleBackgroundUpdateCheck() {
   }, 2400);
 }
 
-function extractZipWindows(zipPath, destDir) {
+function execExtract(cmd, args) {
   return new Promise((resolve, reject) => {
-    const ps = `$ProgressPreference='SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath.replace(/'/g, "''")}', '${destDir.replace(/'/g, "''")}')`;
-    execFile(
-      'powershell.exe',
-      ['-NoProfile', '-Command', ps],
-      { windowsHide: true, timeout: 120000 },
-      (err, stdout, stderr) => {
-        if (err) reject(new Error(stderr?.trim() || err.message));
-        else resolve(stdout);
-      }
-    );
+    execFile(cmd, args, { windowsHide: true, timeout: 120000 }, (err, stdout, stderr) => {
+      if (err) reject(new Error(stderr?.trim() || err.message));
+      else resolve(stdout);
+    });
   });
 }
 
-async function findExtractedAppRoot(stageDir) {
-  const direct = path.join(stageDir, 'src', 'server.mjs');
-  if (fsSync.existsSync(direct)) return stageDir;
+async function extractArchive(archivePath, destDir) {
+  if (/(\.tar\.gz|\.tgz)$/i.test(archivePath)) {
+    await execExtract('tar', ['-xzf', archivePath, '-C', destDir]);
+    return;
+  }
+  if (process.platform === 'win32') {
+    const ps = `$ProgressPreference='SilentlyContinue'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${archivePath.replace(/'/g, "''")}', '${destDir.replace(/'/g, "''")}')`;
+    await execExtract('powershell.exe', ['-NoProfile', '-Command', ps]);
+    return;
+  }
+  try {
+    await execExtract('unzip', ['-oq', archivePath, '-d', destDir]);
+  } catch {
+    try {
+      await execExtract('tar', ['-xf', archivePath, '-C', destDir]);
+    } catch {
+      await execExtract('python3', ['-m', 'zipfile', '-e', archivePath, destDir]);
+    }
+  }
+}
 
-  const entries = await fs.readdir(stageDir, { withFileTypes: true });
+async function findExtractedAppRoot(stageDir, depth = 0) {
+  if (fsSync.existsSync(path.join(stageDir, 'src', 'server.mjs'))) return stageDir;
+  if (depth >= 4) return null;
+
+  let entries;
+  try { entries = await fs.readdir(stageDir, { withFileTypes: true }); } catch { return null; }
   for (const e of entries) {
     if (!e.isDirectory()) continue;
-    const p1 = path.join(stageDir, e.name, 'src', 'server.mjs');
-    if (fsSync.existsSync(p1)) return path.join(stageDir, e.name);
-    const p2 = path.join(stageDir, e.name, 'modeldial-detector', 'src', 'server.mjs');
-    if (fsSync.existsSync(p2)) return path.join(stageDir, e.name, 'modeldial-detector');
+    const found = await findExtractedAppRoot(path.join(stageDir, e.name), depth + 1);
+    if (found) return found;
   }
   return null;
 }
@@ -383,8 +457,9 @@ export async function applyHotUpdate({ downloadUrl = '', sha256 = '', targetVers
   };
   _activeApplyJob = job;
 
-  const updatesDir = path.join(ROOT, 'data', '_updates');
-  const zipPath = path.join(updatesDir, `update-${ver}.zip`);
+  const updatesDir = path.join(getDataDir(), '_updates');
+  const archiveExt = /(\.tar\.gz|\.tgz)(\?.*)?$/i.test(url) ? '.tar.gz' : '.zip';
+  const zipPath = path.join(updatesDir, `update-${ver}${archiveExt}`);
   const stageDir = path.join(updatesDir, `stage-${Date.now()}`);
 
   // Run asynchronously so HTTP caller can poll progress smoothly
@@ -435,7 +510,7 @@ export async function applyHotUpdate({ downloadUrl = '', sha256 = '', targetVers
       job.progressPct = 80;
       job.message = '正在解压更新包...';
       await fs.mkdir(stageDir, { recursive: true });
-      await extractZipWindows(zipPath, stageDir);
+      await extractArchive(zipPath, stageDir);
 
       const extractedRoot = await findExtractedAppRoot(stageDir);
       if (!extractedRoot) {

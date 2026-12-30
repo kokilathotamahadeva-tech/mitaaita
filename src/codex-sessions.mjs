@@ -14,6 +14,7 @@ export function getCodexHome() {
  * Resolve runnable codex command on Windows / macOS / Linux.
  */
 export async function detectCodexCli() {
+  const home = os.homedir();
   const candidates = process.platform === 'win32'
     ? [
         path.join(process.env.APPDATA || '', 'npm', 'codex.cmd'),
@@ -21,7 +22,14 @@ export async function detectCodexCli() {
         'codex.cmd',
         'codex'
       ]
-    : ['codex'];
+    : [
+        'codex',
+        '/opt/homebrew/bin/codex',
+        '/usr/local/bin/codex',
+        path.join(home, '.local', 'bin', 'codex'),
+        path.join(home, '.npm-global', 'bin', 'codex'),
+        path.join(home, '.volta', 'bin', 'codex')
+      ];
 
   for (const cmd of candidates) {
     if (!cmd) continue;

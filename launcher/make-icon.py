@@ -1,5 +1,7 @@
+import io
 import os
-from PIL import Image, ImageDraw, ImageFont
+import struct
+from PIL import Image, ImageDraw
 
 def draw_icon(size: int) -> Image.Image:
     # Draw at 4x supersampling for crisp anti-aliased edges
@@ -50,11 +52,40 @@ def draw_icon(size: int) -> Image.Image:
 
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
+
+def build_icns(out_icns_path: str):
+    """Build a standard macOS .icns file containing PNG icon chunks (macOS 10.7+)."""
+    specs = [
+        (b"ic07", 128),
+        (b"ic08", 256),
+        (b"ic09", 512),
+        (b"ic10", 1024),
+    ]
+    chunks = []
+    for ostype, px in specs:
+        buf = io.BytesIO()
+        draw_icon(px).save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+        chunks.append(ostype + struct.pack(">I", 8 + len(png_bytes)) + png_bytes)
+    body = b"".join(chunks)
+    total = 8 + len(body)
+    with open(out_icns_path, "wb") as f:
+        f.write(b"icns" + struct.pack(">I", total) + body)
+
+
 def main():
-    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.ico")
-    base = draw_icon(256)
-    base.save(out_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    print(f"Icon saved: {out_path} ({os.path.getsize(out_path)} bytes)")
+    here = os.path.dirname(os.path.abspath(__file__))
+    ico_path = os.path.join(here, "app.ico")
+    png_path = os.path.join(here, "app-icon.png")
+    icns_path = os.path.join(here, "AppIcon.icns")
+
+    base256 = draw_icon(256)
+    base256.save(ico_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    base256.save(png_path, format="PNG")
+    build_icns(icns_path)
+
+    print(f"Icons saved: {ico_path} ({os.path.getsize(ico_path)}B), {png_path} ({os.path.getsize(png_path)}B), {icns_path} ({os.path.getsize(icns_path)}B)")
+
 
 if __name__ == "__main__":
     main()
