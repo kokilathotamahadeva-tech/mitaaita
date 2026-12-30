@@ -1,0 +1,55 @@
+{
+  "id": "2026-12-30-beta1",
+  "updatedAt": "2026-12-30",
+  "badge": "米塔检测 · 内测公告",
+  "privacyTag": "所有本地对话与分析均在本机离线完成 · 隐私零上传",
+  "title": "👋 欢迎使用「米塔检测」",
+  "subtitle": "一站式本地 AI 降智诊断、多厂商对话分析与 90 模型离线 WASM 指纹实测工具",
+  "notice": {
+    "type": "info",
+    "text": "当前为公开内测版，本公告支持远程实时更新。如遇使用反馈或想对比主流大模型真实表现，欢迎访问下方米塔对比站！"
+  },
+  "blocks": [
+    {
+      "type": "grid2",
+      "items": [
+        {
+          "icon": "📂",
+          "title": "多厂商自动探测建表",
+          "text": "自动识别 Codex、Antigravity、Claude Code、Cursor、Gemini CLI、Cline 本地记录并建立高速 SQLite 增量索引。"
+        },
+        {
+          "icon": "📊",
+          "title": "100 分倒扣制降智评估",
+          "text": "未降智满血 100 分，降智逐项扣分；支持逐轮提示词比例表、中途换模拆分子项与时间轴赛跑回放。"
+        },
+        {
+          "icon": "🪙",
+          "title": "Token 统计与报表导出",
+          "text": "实时汇总今日 / 本周 / 累计总 Token 消耗趋势，支持一键导出 Excel 报表与 .sqlite 整库备份迁移。"
+        },
+        {
+          "icon": "🔬",
+          "title": "90 模型离线 WASM 指纹实测",
+          "text": "内置完整 90 模型离线指纹引擎，支持 Codex 上下文 Fork 零污染实测、API 检测与网页免 Key 实测。"
+        }
+      ]
+    }
+  ],
+  "adCard": {
+    "tag": "🔥 官方推荐 · AI 模型对比平台",
+    "title": "米塔对比站",
+    "url": "https://compare.mitaaita.com/",
+    "description": "想知道不同大模型谁更稳、谁更强？上米塔对比站直观横向对比，搭配「米塔检测」本地降智追踪，选模不踩坑！",
+    "ctaText": "🚀 立即访问对比站 →"
+  },
+  "billboard": {
+    "pill": "🔥 推荐广告",
+    "title": "米塔 AI 模型对比站",
+    "url": "https://compare.mitaaita.com/",
+    "desc": "主流大模型横向对比与选型参考，搭配「米塔检测」本地降智诊断更高效",
+    "ctaText": "立即访问 →"
+  },
+  "footerNote": "每次启动均会展示最新公告，也可随时点击顶部「📢 公告」按钮查看",
+  "confirmText": "我知道了，开始使用米塔检测"
+}

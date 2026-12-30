@@ -4,47 +4,47 @@
 > Official AI Model Comparison Website: https://compare.mitaaita.com/
 > GitHub Repository: https://github.com/kokilathotamahadeva-tech/mitaaita
 
-## Direct One-Click Downloads (v1.2.0-beta.1 Public Beta — Zero Dependencies)
+## Direct One-Click Downloads (v1.2.0-beta.1 Public Beta — Zero Dependencies, AV-Friendly Clean Build)
 
 ### Windows (Windows 10 / 11 x64)
-- Setup Installer EXE (Recommended, 45.81 MB):
+- Standard Inno Setup Installer EXE (Recommended, 35.72 MB, no admin required):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe
-  SHA-256: 63b3a7fad69c1b978f370ac3b0a96c086af13c076ae7791e0e139f39f1724d8d
+  SHA-256: 8ad49a2c6c88e12b2a3d85e5fdcf686c77bd53d9c5dbd477770b52095fc9ce76
 - Portable ZIP (45.71 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Portable-v1.2.0-beta.1.zip
-  SHA-256: b3d11c4e82c86deaa77609c5d57c26e7dc389120186ea22e8098235a03e1f6ea
+  SHA-256: 5effec939ca18c3c3f08ab41a708de0eba0de726b9b363e20cd58cf9227b1a08
 - PowerShell One-Line Install:
   Invoke-WebRequest -Uri "https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe" -OutFile "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"; Start-Process "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"
 
 ### macOS (macOS 12+ Apple Silicon & Intel)
-- Apple Silicon (M1/M2/M3/M4, arm64, 35.75 MB, includes 米塔检测.app + one-click installer):
+- Apple Silicon (M1/M2/M3/M4, arm64, 35.73 MB, includes 米塔检测.app + one-click installer):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
-  SHA-256: a0a6af06ba7bbce68093603c1f3307e5840f02b8bd7c07196f1d77de302139da
-- Intel Mac (x64, 37.00 MB, includes 米塔检测.app + one-click installer):
+  SHA-256: 1e6b80a449ad0008d6feb576de2b28f00801808ffa0b37ec9bfd9d7450dc34b3
+- Intel Mac (x64, 36.98 MB, includes 米塔检测.app + one-click installer):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
-  SHA-256: b16a019a0b0652d32ccb010e0ed010f90d80c506f0cf2211519e4d50f9e27dda
+  SHA-256: 8d2d54a50d4da24ffcde22542cd288f568866f1d711ac6cc1b7ebdfea3219c04
 - macOS Terminal One-Line Auto-Install (auto-detects arm64/x64):
   curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/scripts/install-macos.sh | bash
 
 ### Linux (x64 & ARM64 — Debian/Ubuntu .deb & Universal .tar.gz)
-- Debian / Ubuntu x64 .deb (42.34 MB):
+- Debian / Ubuntu x64 .deb (42.31 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
-  SHA-256: 115604f4e49f68dab3e268076ce372c65b49f1db21a1fe782ff82814fce97496
-- Universal Linux x64 Portable .tar.gz (42.33 MB):
+  SHA-256: fd54be37ea4545d86a3c32a5a987ffa1a6ac02218ec89142940792f5a59030f1
+- Universal Linux x64 Portable .tar.gz (42.31 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
-  SHA-256: 26b74cc9ee050d270dc7f78173c065be652612fd2ede7e656ea7acf7d15f6840
-- Debian / Ubuntu ARM64 .deb (42.11 MB):
+  SHA-256: 8dcfe449ea655a8e28dd7b09c38dca4d0adf0fa799bf5c890cb22a7b1ee00b5
+- Debian / Ubuntu ARM64 .deb (42.09 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb
-  SHA-256: aae64a4fa7385669087a9efa4435a89a251c76593bed8ca427631502ff3ab694
-- Universal Linux ARM64 Portable .tar.gz (42.11 MB):
+  SHA-256: 46e5e2d4ca446fe507e706644c7547300dc20f6dfba901ae851462dc4074eeda
+- Universal Linux ARM64 Portable .tar.gz (42.09 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz
-  SHA-256: b1d0653a224577ea54c238524ccb979295195b03d4a5fc16dcd23c515c40f253
+  SHA-256: 4ea99073f0d03d7596e06e2101ff51f107a98c9386e73e5d0997eb74eca2541e
 - Linux Terminal One-Line Auto-Install (no sudo, auto-detects x64/arm64):
   curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/scripts/install-linux.sh | bash
 
 ### Release Metadata
 - Latest Releases Page: https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest
-- Multi-Platform Auto-Update Manifest: https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/latest.json
+- Remote Read-Only Announcement JSON: https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/announcement.json
 
 ## Supported AI Coding Assistants (Windows / macOS / Linux)
 
@@ -60,8 +60,8 @@
 - 100-point deduction scoring for AI downgrade detection (100 = healthy/no downgrade, deductions down to 0)
 - Automatic detection and timeline splitting of mid-conversation model switches
 - Unified local SQLite cache (`node:sqlite`, zero external dependencies) with fast incremental sync
+- Two-layer startup guide (native splash + live 6-vendor frontend scanning progress overlay)
 - Per-turn prompt snippet & downgrade ratio breakdown, Chart Morph (Donut <-> Bar), and Bar Chart Race
 - Total, today, weekly, 14-day daily, and 8-week weekly token consumption analytics
-- Offline 90-model ModelDial WASM fingerprint engine (Codex CLI fork, API, and cross-platform clipboard modes)
-- Cross-platform in-app auto-updater with SHA-256 verification preserving local user data
-- 100% local privacy: never uploads user chat logs or prompts
+- Offline 90-model ModelDial WASM fingerprint engine
+- Clean security posture: standard Inno Setup installer, no self-modifying auto-updater, zero hidden shell spawns, 100% local privacy

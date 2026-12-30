@@ -3,7 +3,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { getDataDir } from './paths.mjs';
 import {
@@ -64,13 +63,9 @@ import {
 } from './db.mjs';
 import {
   getAppVersion,
-  getUpdateState,
-  checkForUpdates,
-  saveUpdateSettings,
-  applyHotUpdate,
-  scheduleBackgroundUpdateCheck
-} from './updater.mjs';
-import { syncFingerprintBank } from '../scripts/sync-bank.mjs';
+  getAnnouncement,
+  prefetchAnnouncement
+} from './announcement.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
@@ -128,48 +123,6 @@ async function readBody(req) {
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   return raw ? JSON.parse(raw) : {};
-}
-
-function execClipboardTool(cmd, args) {
-  return new Promise((resolve, reject) => {
-    execFile(cmd, args, { windowsHide: true, timeout: 4000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => {
-      if (err) reject(err);
-      else resolve(stdout || '');
-    });
-  });
-}
-
-async function readSystemClipboard() {
-  if (process.platform === 'win32') {
-    try {
-      return await execClipboardTool('powershell.exe', [
-        '-NoProfile',
-        '-Command',
-        '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw'
-      ]);
-    } catch {
-      throw new Error('无法读取剪贴板，请直接 Ctrl+V 粘贴');
-    }
-  }
-  if (process.platform === 'darwin') {
-    try {
-      return await execClipboardTool('pbpaste', []);
-    } catch {
-      throw new Error('无法读取 macOS 剪贴板，请直接 Cmd+V 粘贴');
-    }
-  }
-  // Linux: try Wayland (wl-paste), then X11 (xclip / xsel)
-  const linuxTools = [
-    ['wl-paste', ['--no-newline']],
-    ['xclip', ['-o', '-selection', 'clipboard']],
-    ['xsel', ['--clipboard', '--output']]
-  ];
-  for (const [cmd, args] of linuxTools) {
-    try {
-      return await execClipboardTool(cmd, args);
-    } catch {}
-  }
-  throw new Error('无法读取 Linux 剪贴板（可安装 wl-clipboard / xclip），或直接 Ctrl+V 粘贴');
 }
 
 async function fetchLiveStatusSummary() {
@@ -239,15 +192,20 @@ async function handleApi(req, res, urlObj) {
       return;
     }
 
+    if (method === 'GET' && pathname === '/api/announcement') {
+      const refresh = urlObj.searchParams.get('refresh') === '1';
+      return sendJson(res, 200, await getAnnouncement({ forceRefresh: refresh }), req);
+    }
+
     if (method === 'GET' && pathname === '/api/bootstrap') {
-      const [catalog, codexCli, codexConfig, profiles, runs, baselines, updateState] = await Promise.all([
+      const [catalog, codexCli, codexConfig, profiles, runs, baselines, announcement] = await Promise.all([
         getCatalog(),
         detectCodexCli(),
         readCodexConfig(),
         listProfiles(),
         listRuns(),
         loadBaselines(),
-        getUpdateState()
+        getAnnouncement({ forceRefresh: false })
       ]);
       const allDialogs = await listAllDialogs();
       const overview = getVendorsOverview();
@@ -261,7 +219,7 @@ async function handleApi(req, res, urlObj) {
       };
       return sendJson(res, 200, {
         appVersion: getAppVersion(),
-        update: updateState,
+        announcement,
         catalog,
         codex: { cli: codexCli, config: codexConfig },
         profiles,
@@ -269,43 +227,6 @@ async function handleApi(req, res, urlObj) {
         runs: summarizeRuns(runs),
         statusSummary: baselines.statusSummary || null
       }, req);
-    }
-
-    if (method === 'GET' && pathname === '/api/update/status') {
-      return sendJson(res, 200, await getUpdateState(), req);
-    }
-
-    if (method === 'POST' && pathname === '/api/update/check') {
-      const body = await readBody(req);
-      const result = await checkForUpdates({
-        manual: true,
-        overrideManifestUrl: body.manifestUrl || '',
-        overrideGithubRepo: body.githubRepo || ''
-      });
-      return sendJson(res, 200, result, req);
-    }
-
-    if (method === 'POST' && pathname === '/api/update/settings') {
-      const body = await readBody(req);
-      const saved = await saveUpdateSettings(body);
-      const checked = body.checkNow ? await checkForUpdates({ manual: true }) : await getUpdateState();
-      return sendJson(res, 200, { ok: true, settings: saved, state: checked }, req);
-    }
-
-    if (method === 'POST' && pathname === '/api/update/skip') {
-      const body = await readBody(req);
-      await saveUpdateSettings({ skippedVersion: String(body.version || '').trim() });
-      return sendJson(res, 200, { ok: true, state: await getUpdateState() }, req);
-    }
-
-    if (method === 'POST' && pathname === '/api/update/apply') {
-      const body = await readBody(req);
-      const job = await applyHotUpdate({
-        downloadUrl: body.downloadUrl || '',
-        sha256: body.sha256 || '',
-        targetVersion: body.targetVersion || ''
-      });
-      return sendJson(res, 200, { ok: true, job }, req);
     }
 
     if (method === 'GET' && pathname === '/api/projects') {
@@ -453,14 +374,6 @@ async function handleApi(req, res, urlObj) {
       return sendJson(res, 200, live);
     }
 
-    if (method === 'POST' && pathname === '/api/sync-bank') {
-      const logs = [];
-      const meta = await syncFingerprintBank({ log: (m) => logs.push(m) });
-      await getEngine(true);
-      const catalog = await getCatalog();
-      return sendJson(res, 200, { ok: true, meta, catalog, logs });
-    }
-
     if (method === 'GET' && pathname === '/api/codex/sessions') {
       const customDir = urlObj.searchParams.get('dir') || '';
       const limit = Number(urlObj.searchParams.get('limit') || 60);
@@ -507,11 +420,6 @@ async function handleApi(req, res, urlObj) {
         ? [generateLogicScheduleTask(body.abilityLang || 'zh'), generatePelicanTask(body.abilityLang || 'zh')]
         : [];
       return sendJson(res, 200, { probes, ability });
-    }
-
-    if (method === 'GET' && pathname === '/api/clipboard') {
-      const text = await readSystemClipboard();
-      return sendJson(res, 200, { text });
     }
 
     if (method === 'POST' && pathname === '/api/manual/analyze') {
@@ -1027,8 +935,8 @@ async function main() {
     }
   })();
 
-  // Kick off silent background update check (offline-safe, non-blocking)
-  scheduleBackgroundUpdateCheck();
+  // Prefetch read-only remote announcement in background (non-blocking, 3.5s cap, offline-safe)
+  prefetchAnnouncement();
 
   process.on('exit', () => closeDb());
 }

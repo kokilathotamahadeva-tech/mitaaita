@@ -393,14 +393,15 @@ async function waitForStartupReadyAndBootstrap() {
 async function bootstrap() {
   try {
     const data = await api('/api/bootstrap');
-    state.appVersion = data.appVersion || '1.1.0';
+    state.appVersion = data.appVersion || '1.2.0-beta.1';
     state.catalog = data.catalog;
     state.codex = data.codex;
     state.profiles = data.profiles || [];
     state.statusSummary = data.statusSummary || null;
+    state.announcement = data.announcement || null;
 
-    if (data.update) applyUpdateStateUi(data.update);
-    else if ($('#btn-open-update-modal')) $('#btn-open-update-modal').textContent = `v${state.appVersion}`;
+    const verPill = $('#app-version-pill');
+    if (verPill) verPill.textContent = `v${state.appVersion}`;
 
     const enginePill = $('#pill-engine');
     enginePill.textContent = `指纹库 ${data.catalog.modelCount}模型${data.catalog.rerankReady ? ' · WASM' : ''}`;
@@ -418,48 +419,11 @@ async function bootstrap() {
     populateModelSelects(data.catalog);
     renderCodexBanner(data.codex);
     populateProfiles();
-    maybeShowWelcomeModal();
+    if (state.announcement) renderAnnouncement(state.announcement);
+    showAnnouncementModal();
     await loadProjectsList();
-
-    // Poll once ~3.5s after boot to pick up background startup update check results
-    setTimeout(async () => {
-      try {
-        const u = await api('/api/update/status');
-        applyUpdateStateUi(u);
-      } catch {}
-    }, 3500);
   } catch (err) {
     toast(`初始化失败：${err.message}`, 5000);
-  }
-}
-
-function applyUpdateStateUi(u) {
-  if (!u) return;
-  state.updateState = u;
-  const verBtn = $('#btn-open-update-modal');
-  const banner = $('#update-banner');
-  const curVer = u.currentVersion || state.appVersion;
-
-  if (verBtn) {
-    if (u.hasUpdate && u.latest?.version) {
-      verBtn.textContent = `🆕 v${u.latest.version}`;
-      verBtn.classList.add('btn-update-ready');
-      verBtn.title = `发现新版本 v${u.latest.version}（当前 v${curVer}），点击查看并升级`;
-    } else {
-      verBtn.textContent = `v${curVer}`;
-      verBtn.classList.remove('btn-update-ready');
-      verBtn.title = `当前版本 v${curVer}，点击检查更新或配置更新源`;
-    }
-  }
-
-  if (banner) {
-    if (u.shouldNotify && u.hasUpdate && u.latest?.version) {
-      $('#update-banner-ver').textContent = `🆕 v${u.latest.version}`;
-      $('#update-banner-text').textContent = `${u.latest.title || `发现新版本 v${u.latest.version}`}（当前 v${curVer}）`;
-      banner.classList.remove('hidden');
-    } else {
-      banner.classList.add('hidden');
-    }
   }
 }
 
@@ -1983,10 +1947,10 @@ function renderManualProbes() {
   container.querySelectorAll('[data-paste-probe]').forEach((btn) => btn.addEventListener('click', async () => {
     const idx = Number(btn.dataset.pasteProbe);
     try {
-      const res = await api('/api/clipboard');
-      $(`#manual-reply-${idx}`).value = res.text || '';
+      const text = await navigator.clipboard.readText();
+      $(`#manual-reply-${idx}`).value = text || '';
       updateManualCount(idx);
-    } catch (err) { toast(err.message); }
+    } catch { toast('浏览器未授予剪贴板读取权限，请直接 Ctrl+V / Cmd+V 粘贴'); }
   }));
   state.manualProbes.forEach((_, idx) => $(`#manual-reply-${idx}`)?.addEventListener('input', () => updateManualCount(idx)));
 
@@ -2007,8 +1971,8 @@ function renderManualProbes() {
     toast('已复制能力题');
   }));
   abContainer.querySelectorAll('[data-paste-ability]').forEach((btn) => btn.addEventListener('click', async () => {
-    try { $(`#manual-ability-reply-${Number(btn.dataset.pasteAbility)}`).value = (await api('/api/clipboard')).text || ''; }
-    catch (err) { toast(err.message); }
+    try { $(`#manual-ability-reply-${Number(btn.dataset.pasteAbility)}`).value = (await navigator.clipboard.readText()) || ''; }
+    catch { toast('浏览器未授予剪贴板读取权限，请直接 Ctrl+V / Cmd+V 粘贴'); }
   }));
 }
 
@@ -2092,18 +2056,6 @@ function renderLiveStatusCards(summary) {
       </div>
     `;
   }).join('');
-}
-
-async function syncBankAction() {
-  toast('正在同步最新 90 模型指纹库...', 6000);
-  $('#btn-sync-bank').disabled = true;
-  $('#btn-sync-bank-2').disabled = true;
-  try {
-    const res = await api('/api/sync-bank', { method: 'POST' });
-    toast(`指纹库已同步（${res.meta?.modelCount || 90} 模型）`);
-    await bootstrap();
-  } catch (err) { toast(`同步失败：${err.message}`, 4500); }
-  finally { $('#btn-sync-bank').disabled = false; $('#btn-sync-bank-2').disabled = false; }
 }
 
 async function openDbModal() {
@@ -2256,196 +2208,130 @@ function renderDbModal(overview) {
   });
 }
 
-async function openUpdateModal() {
-  const modal = $('#update-modal');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  $('#update-modal-body').innerHTML = '<div class="empty-state"><div class="spinner"></div><div class="hint" style="margin-top:8px;">正在获取版本与更新状态...</div></div>';
+function safeHttpsUrl(raw, fallback = '') {
   try {
-    const u = await api('/api/update/status');
-    applyUpdateStateUi(u);
-    renderUpdateModal(u);
-  } catch (err) {
-    $('#update-modal-body').innerHTML = `<div class="verdict-banner high">加载失败：${esc(err.message)}</div>`;
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol === 'https:') return u.toString();
+  } catch {}
+  return fallback;
+}
+
+function renderAnnouncement(payload) {
+  const d = payload?.data || payload;
+  if (!d) return;
+
+  if (d.billboard) {
+    const bbUrl = safeHttpsUrl(d.billboard.url, 'https://compare.mitaaita.com/');
+    if ($('#billboard-link')) $('#billboard-link').href = bbUrl;
+    if ($('#billboard-cta')) {
+      $('#billboard-cta').href = bbUrl;
+      $('#billboard-cta').textContent = d.billboard.ctaText || '立即访问 →';
+    }
+    if ($('#billboard-pill')) $('#billboard-pill').textContent = d.billboard.pill || '🔥 推荐广告';
+    if ($('#billboard-title')) $('#billboard-title').textContent = d.billboard.title || '米塔 AI 模型对比站';
+    if ($('#billboard-url')) $('#billboard-url').textContent = bbUrl;
+    if ($('#billboard-desc')) $('#billboard-desc').textContent = d.billboard.desc || '';
   }
-}
 
-function renderUpdateModal(u) {
-  const body = $('#update-modal-body');
+  if ($('#welcome-badge')) $('#welcome-badge').textContent = d.badge || `v${state.appVersion || '1.2.0-beta.1'} 内测公告`;
+  if ($('#welcome-updated-at')) $('#welcome-updated-at').textContent = d.updatedAt ? `更新于 ${d.updatedAt}` : '';
+  if ($('#welcome-privacy-tag')) $('#welcome-privacy-tag').textContent = d.privacyTag || '';
+  if ($('#welcome-title')) $('#welcome-title').textContent = d.title || '👋 欢迎使用「米塔检测」';
+  if ($('#welcome-subtitle')) $('#welcome-subtitle').textContent = d.subtitle || '';
+  if ($('#welcome-footer-note')) $('#welcome-footer-note').textContent = d.footerNote || '每次启动均会展示最新公告，也可随时点击顶部「📢 公告」按钮查看';
+  if ($('#btn-welcome-ok')) $('#btn-welcome-ok').textContent = d.confirmText || '我知道了，开始使用米塔检测';
+
+  const body = $('#welcome-dynamic-body');
   if (!body) return;
-  const curVer = u.currentVersion || state.appVersion;
-  const s = u.settings || {};
-  const lat = u.latest || null;
-  const job = u.applyJob || null;
+  const parts = [];
 
-  const statusBannerHtml = u.hasUpdate && lat
-    ? `
-      <div class="verdict-banner low" style="margin-bottom:14px;">
-        <div class="verdict-title">
-          <span class="badge badge-ok">🎉 发现新版本 v${esc(lat.version)}</span>
-          <span>${esc(lat.title || '')}</span>
-          ${lat.mandatory ? '<span class="badge badge-danger">重要更新</span>' : ''}
+  if (d.notice?.text) {
+    const nType = ['info', 'tip', 'warn'].includes(d.notice.type) ? d.notice.type : 'info';
+    const icon = nType === 'tip' ? '💡' : nType === 'warn' ? '⚠️' : '📢';
+    parts.push(`<div class="ann-notice ${esc(nType)}">${icon} ${esc(d.notice.text)}</div>`);
+  }
+
+  for (const blk of (Array.isArray(d.blocks) ? d.blocks : [])) {
+    if (blk.type === 'grid2' && Array.isArray(blk.items) && blk.items.length) {
+      parts.push(`
+        <div class="welcome-features-grid ann-block">
+          ${blk.items.map((it) => `
+            <div class="welcome-feat-item">
+              <strong>${esc(it.icon || '✨')} ${esc(it.title || '')}</strong>
+              <div class="hint">${esc(it.text || '')}</div>
+            </div>
+          `).join('')}
         </div>
-        <div class="hint">当前版本：<code>v${esc(curVer)}</code> → 最新版本：<code>v${esc(lat.version)}</code>${lat.releasedAt ? ` · 发布时间 ${esc(fmtTime(lat.releasedAt))}` : ''}${lat.sha256 ? ' · 🔒 支持 SHA-256 完整性校验' : ''}</div>
-        ${lat.notes?.length ? `<ul class="update-notes-list">${lat.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
-        <div class="action-bar" style="margin-top:12px;">
-          ${lat.downloadUrl && !lat.requiresInstaller ? '<button class="btn btn-primary btn-sm" id="btn-apply-hot-update">🚀 一键下载并热更新（保留本地数据）</button>' : ''}
-          ${lat.requiresInstaller && (lat.installerUrl || lat.releasePageUrl) ? `<a class="btn btn-primary btn-sm" href="${esc(lat.installerUrl || lat.releasePageUrl)}" target="_blank" rel="noopener">📦 下载新版安装包覆盖升级</a>` : ''}
-          ${lat.releasePageUrl ? `<a class="btn btn-ghost btn-sm" href="${esc(lat.releasePageUrl)}" target="_blank" rel="noopener">🌐 打开下载页</a>` : ''}
-          ${!lat.mandatory ? '<button class="btn btn-ghost btn-sm" id="btn-skip-this-ver">暂不提醒此版本</button>' : ''}
+      `);
+    } else if (blk.type === 'bullets' && Array.isArray(blk.items) && blk.items.length) {
+      parts.push(`
+        <div class="ann-block">
+          ${blk.title ? `<div class="ann-block-title">${esc(blk.title)}</div>` : ''}
+          <ul class="ann-bullets">${blk.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         </div>
-        <div id="update-apply-progress" class="${job && job.state === 'running' ? '' : 'hidden'}" style="margin-top:10px;">
-          <div style="font-size:12.5px;font-weight:700;" id="update-apply-msg">${esc(job?.message || '')}</div>
-          <div class="update-progress-track"><div class="update-progress-fill" id="update-apply-bar" style="width:${job?.progressPct || 0}%;"></div></div>
+      `);
+    } else if (blk.type === 'paragraph' && blk.text) {
+      parts.push(`
+        <div class="ann-block">
+          ${blk.title ? `<div class="ann-block-title">${esc(blk.title)}</div>` : ''}
+          <p class="ann-paragraph">${esc(blk.text)}</p>
         </div>
-      </div>
-    `
-    : u.status === 'error'
-      ? `<div class="verdict-banner medium" style="margin-bottom:14px;"><strong>⚠️ 检查更新失败：</strong>${esc(u.error || u.message)}</div>`
-      : u.configured
-        ? `<div class="verdict-banner low" style="margin-bottom:14px;"><strong>✅ 当前已是最新版本（v${esc(curVer)}）</strong>${u.checkedAt ? `<div class="hint" style="margin-top:4px;">上次检查：${esc(fmtTime(u.checkedAt))}</div>` : ''}</div>`
-        : `<div class="verdict-banner none" style="margin-bottom:14px;"><strong>📦 当前版本：v${esc(curVer)}</strong><div class="hint" style="margin-top:4px;">尚未绑定远程更新源。分发给其他电脑前，在下方填写你的 <code>latest.json</code> 地址或 GitHub 仓库（<code>owner/repo</code>）即可自动检测并提醒新版本。</div></div>`;
-
-  body.innerHTML = `
-    ${statusBannerHtml}
-
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-      <span class="hint">热更新仅更新程序与指纹引擎，<strong>不会改动</strong> <code>data/</code> 目录中的 SQLite 记录与个人配置。</span>
-      <button class="btn btn-primary btn-sm" id="btn-check-update-now">🔍 立即检查更新</button>
-    </div>
-
-    <details ${!u.configured ? 'open' : ''} style="border:1px solid var(--border);border-radius:11px;padding:12px 14px;background:var(--surface-2);">
-      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;user-select:none;">⚙️ 更新源配置（支持自定义 latest.json 或 GitHub Releases）</summary>
-      <div style="margin-top:12px;">
-        <div class="form-row">
-          <label>方式 1：自定义更新清单 URL（<code>latest.json</code>）<span class="hint">支持 OSS / Gitee / Cloudflare / 局域网</span></label>
-          <input type="text" id="upd-manifest-url" value="${esc(s.manifestUrl || '')}" placeholder="https://example.com/modeldial/latest.json" />
+      `);
+    } else if (blk.type === 'callout' && blk.text) {
+      const tone = ['blue', 'green', 'amber', 'rose'].includes(blk.tone) ? blk.tone : 'blue';
+      parts.push(`
+        <div class="ann-block ann-callout ${esc(tone)}">
+          ${blk.title ? `<strong>${esc(blk.title)}</strong>` : ''}
+          <div>${esc(blk.text)}</div>
         </div>
-        <div class="form-row">
-          <label>方式 2：GitHub Releases 仓库 <span class="hint">若未填方式 1，自动查该仓库最新 Release</span></label>
-          <input type="text" id="upd-github-repo" value="${esc(s.githubRepo || '')}" placeholder="例如：kokilathotamahadeva-tech/mitaaita" />
-        </div>
-        <div class="form-row">
-          <label>私有仓库只读 Token（可选）<span class="hint">${s.hasGithubToken ? '已保存（留空保持不变）' : '公开仓库无需填写；私有仓库填 Fine-grained 只读 Token'}</span></label>
-          <input type="password" id="upd-github-token" value="" placeholder="${s.hasGithubToken ? '已配置，如需替换请重新输入' : 'github_pat_...（仅存在本机 data/）'}" />
-        </div>
-        <label class="checkbox-row" style="margin-bottom:10px;">
-          <input type="checkbox" id="upd-auto-check" ${s.autoCheckOnStartup !== false ? 'checked' : ''} />
-          <span>每次启动软件时在后台静默检查新版本并在顶部提醒</span>
-        </label>
-        <div class="action-bar">
-          <button class="btn btn-primary btn-sm" id="btn-save-upd-settings">💾 保存配置并立即检查</button>
-        </div>
-      </div>
-    </details>
-  `;
-
-  $('#btn-check-update-now')?.addEventListener('click', async () => {
-    $('#btn-check-update-now').disabled = true;
-    try {
-      const next = await api('/api/update/check', { method: 'POST', body: JSON.stringify({}) });
-      applyUpdateStateUi(next);
-      renderUpdateModal(next);
-      toast(next.message || '检查完成');
-    } catch (err) { toast(`检查更新失败：${err.message}`, 4500); }
-    finally { if ($('#btn-check-update-now')) $('#btn-check-update-now').disabled = false; }
-  });
-
-  $('#btn-save-upd-settings')?.addEventListener('click', async () => {
-    $('#btn-save-upd-settings').disabled = true;
-    try {
-      const payload = {
-        manifestUrl: $('#upd-manifest-url')?.value || '',
-        githubRepo: $('#upd-github-repo')?.value || '',
-        autoCheckOnStartup: Boolean($('#upd-auto-check')?.checked),
-        skippedVersion: '',
-        checkNow: true
-      };
-      const tokVal = ($('#upd-github-token')?.value || '').trim();
-      if (tokVal) payload.githubToken = tokVal;
-      const res = await api('/api/update/settings', {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-      applyUpdateStateUi(res.state);
-      renderUpdateModal(res.state);
-      toast(res.state?.message || '更新源已保存');
-    } catch (err) { toast(`保存失败：${err.message}`, 4500); }
-    finally { if ($('#btn-save-upd-settings')) $('#btn-save-upd-settings').disabled = false; }
-  });
-
-  $('#btn-skip-this-ver')?.addEventListener('click', async () => {
-    if (!lat?.version) return;
-    const res = await api('/api/update/skip', { method: 'POST', body: JSON.stringify({ version: lat.version }) });
-    applyUpdateStateUi(res.state);
-    $('#update-modal')?.classList.add('hidden');
-    toast(`已暂不提醒 v${lat.version}`);
-  });
-
-  $('#btn-apply-hot-update')?.addEventListener('click', async () => {
-    if (!lat?.downloadUrl) return;
-    $('#btn-apply-hot-update').disabled = true;
-    $('#update-apply-progress')?.classList.remove('hidden');
-    try {
-      await api('/api/update/apply', {
-        method: 'POST',
-        body: JSON.stringify({ downloadUrl: lat.downloadUrl, sha256: lat.sha256 || '', targetVersion: lat.version })
-      });
-      pollHotUpdateProgress(lat.version);
-    } catch (err) {
-      toast(`启动更新失败：${err.message}`, 5000);
-      if ($('#btn-apply-hot-update')) $('#btn-apply-hot-update').disabled = false;
+      `);
+    } else if (blk.type === 'image') {
+      const imgSrc = safeHttpsUrl(blk.src, '');
+      const imgHref = safeHttpsUrl(blk.href, '');
+      if (imgSrc) {
+        const imgTag = `<img class="ann-banner-img" src="${esc(imgSrc)}" alt="${esc(blk.alt || '公告配图')}" loading="lazy" />`;
+        parts.push(
+          imgHref
+            ? `<div class="ann-block"><a class="ann-banner-link" href="${esc(imgHref)}" target="_blank" rel="noopener">${imgTag}</a></div>`
+            : `<div class="ann-block"><div class="ann-banner-link">${imgTag}</div></div>`
+        );
+      }
     }
-  });
+  }
+
+  if (d.adCard) {
+    const adUrl = safeHttpsUrl(d.adCard.url, 'https://compare.mitaaita.com/');
+    parts.push(`
+      <div class="welcome-ad-box">
+        <div style="min-width:0;flex:1;">
+          <div class="welcome-ad-tag">${esc(d.adCard.tag || '🔥 官方推荐')}</div>
+          <div class="welcome-ad-title">${esc(d.adCard.title || '米塔对比站')} · <a href="${esc(adUrl)}" target="_blank" rel="noopener">${esc(adUrl)}</a></div>
+          <div class="welcome-ad-sub">${esc(d.adCard.description || '')}</div>
+        </div>
+        <a class="btn btn-primary" href="${esc(adUrl)}" target="_blank" rel="noopener" style="white-space:nowrap;flex-shrink:0;">${esc(d.adCard.ctaText || '🚀 立即访问 →')}</a>
+      </div>
+    `);
+  }
+
+  body.innerHTML = parts.join('');
 }
 
-function pollHotUpdateProgress(targetVersion) {
-  let sawRestart = false;
-  const timer = setInterval(async () => {
-    try {
-      const u = await api('/api/update/status');
-      if (sawRestart) {
-        clearInterval(timer);
-        toast(`✅ 已成功升级至 v${u.currentVersion}，正在刷新界面...`, 3500);
-        setTimeout(() => location.reload(), 600);
-        return;
-      }
-      const j = u.applyJob;
-      if (j) {
-        if ($('#update-apply-msg')) $('#update-apply-msg').textContent = j.message || '';
-        if ($('#update-apply-bar')) $('#update-apply-bar').style.width = `${j.progressPct || 0}%`;
-        if (j.state === 'restarting') {
-          sawRestart = true;
-        } else if (j.state === 'error') {
-          clearInterval(timer);
-          toast(j.message || '更新失败', 5000);
-          if ($('#btn-apply-hot-update')) $('#btn-apply-hot-update').disabled = false;
-        }
-      }
-    } catch {
-      // Connection dropped during server restart (exit code 42) — keep polling until new server is up!
-      sawRestart = true;
-      if ($('#update-apply-msg')) $('#update-apply-msg').textContent = `正在自动重启本地服务至 v${targetVersion}...`;
-      if ($('#update-apply-bar')) $('#update-apply-bar').style.width = '100%';
-    }
-  }, 550);
-}
-
-const WELCOME_DISMISS_KEY = 'mita_welcome_dismissed_v1';
-
-function maybeShowWelcomeModal(force = false) {
+async function showAnnouncementModal({ refresh = false } = {}) {
   const modal = $('#welcome-modal');
   if (!modal) return;
-  if (force || localStorage.getItem(WELCOME_DISMISS_KEY) !== '1') {
-    modal.classList.remove('hidden');
+  if (refresh) {
+    try {
+      const latest = await api('/api/announcement?refresh=1');
+      state.announcement = latest;
+      renderAnnouncement(latest);
+    } catch {}
+  } else if (state.announcement) {
+    renderAnnouncement(state.announcement);
   }
+  modal.classList.remove('hidden');
 }
 
-function closeWelcomeModal(neverAgain = false) {
-  if (neverAgain) {
-    localStorage.setItem(WELCOME_DISMISS_KEY, '1');
-    toast('已设为不再自动弹出，随时可点顶部「📢 公告」查看');
-  }
+function closeAnnouncementModal() {
   $('#welcome-modal')?.classList.add('hidden');
 }
 
@@ -2453,34 +2339,17 @@ function bindEvents() {
   $$('.top-tab').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
   $$('[data-auto-source]').forEach((btn) => btn.addEventListener('click', () => setAutoSource(btn.dataset.autoSource)));
 
-  $('#btn-open-welcome')?.addEventListener('click', () => maybeShowWelcomeModal(true));
-  $('#btn-close-welcome-x')?.addEventListener('click', () => closeWelcomeModal(false));
-  $('#btn-welcome-ok')?.addEventListener('click', () => closeWelcomeModal(false));
-  $('#btn-welcome-never')?.addEventListener('click', () => closeWelcomeModal(true));
+  $('#btn-open-welcome')?.addEventListener('click', () => showAnnouncementModal({ refresh: true }));
+  $('#btn-close-welcome-x')?.addEventListener('click', () => closeAnnouncementModal());
+  $('#btn-welcome-ok')?.addEventListener('click', () => closeAnnouncementModal());
   $('#welcome-modal')?.addEventListener('click', (e) => {
-    if (e.target === $('#welcome-modal')) closeWelcomeModal(false);
+    if (e.target === $('#welcome-modal')) closeAnnouncementModal();
   });
 
   $('#btn-open-db-modal')?.addEventListener('click', () => openDbModal());
   $('#btn-close-db-modal')?.addEventListener('click', () => $('#db-modal')?.classList.add('hidden'));
   $('#db-modal')?.addEventListener('click', (e) => {
     if (e.target === $('#db-modal')) $('#db-modal').classList.add('hidden');
-  });
-
-  $('#btn-open-update-modal')?.addEventListener('click', () => openUpdateModal());
-  $('#btn-close-update-modal')?.addEventListener('click', () => $('#update-modal')?.classList.add('hidden'));
-  $('#update-modal')?.addEventListener('click', (e) => {
-    if (e.target === $('#update-modal')) $('#update-modal').classList.add('hidden');
-  });
-  $('#btn-banner-upgrade')?.addEventListener('click', () => openUpdateModal());
-  $('#btn-banner-close')?.addEventListener('click', () => $('#update-banner')?.classList.add('hidden'));
-  $('#btn-banner-skip')?.addEventListener('click', async () => {
-    const v = state.updateState?.latest?.version;
-    if (v) {
-      const res = await api('/api/update/skip', { method: 'POST', body: JSON.stringify({ version: v }) });
-      applyUpdateStateUi(res.state);
-      toast(`已暂不提醒 v${v}`);
-    }
   });
 
   // Global keyboard shortcuts: Ctrl+K focuses search, Esc closes modals
@@ -2493,7 +2362,6 @@ function bindEvents() {
     } else if (e.key === 'Escape') {
       $('#welcome-modal')?.classList.add('hidden');
       $('#db-modal')?.classList.add('hidden');
-      $('#update-modal')?.classList.add('hidden');
     }
   });
 
@@ -2655,9 +2523,7 @@ function bindEvents() {
   }));
   $('#btn-run-manual').addEventListener('click', runManualAnalyze);
 
-  // Sync & Library
-  $('#btn-sync-bank').addEventListener('click', syncBankAction);
-  $('#btn-sync-bank-2').addEventListener('click', syncBankAction);
+  // Library
   $('#lib-search').addEventListener('input', renderLibraryView);
   $('#btn-refresh-live-status').addEventListener('click', async () => {
     try {

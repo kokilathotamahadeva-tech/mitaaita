@@ -135,13 +135,15 @@ export async function runCodexDialog({
   let ttftMs = null;
 
   return new Promise((resolve, reject) => {
-    const isCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cli.command);
     let child;
-    if (isCmd) {
-      const quoted = [cli.command, ...args].map((a) => (/\s/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)).join(' ');
-      child = spawn('cmd.exe', ['/d', '/s', '/c', quoted], { windowsHide: true });
+    if (cli.scriptPath) {
+      // Directly execute Codex JS entrypoint via bundled Node runtime (no shell wrapper)
+      child = spawn(process.execPath, [cli.scriptPath, ...args], { windowsHide: true, shell: false });
+    } else if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(cli.command)) {
+      reject(new Error('未解析到 Codex 的 Node 脚本入口，请重新安装最新版 @openai/codex 或改用 API/网页检测'));
+      return;
     } else {
-      child = spawn(cli.command, args, { windowsHide: true, shell: process.platform === 'win32' });
+      child = spawn(cli.command, args, { windowsHide: true, shell: false });
     }
 
     if (trackChild) trackChild(child);

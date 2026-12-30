@@ -27,8 +27,8 @@ DEFAULT_NODE_VERSION = "v22.24.0"
 DEFAULT_REPO = "kokilathotamahadeva-tech/mitaaita"
 FIXED_MTIME = int(time.time())
 
-APP_DIRS = ["src", "public", "engine", "scripts"]
-APP_FILES = ["package.json", "update-config.json", "LICENSE", "README.md"]
+APP_DIRS = ["src", "public", "engine"]
+APP_FILES = ["package.json", "announcement.json", "LICENSE", "README.md"]
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -319,21 +319,11 @@ fi
 # Start detached supervisor loop supporting hot-update exit code 42
 (
   cd "$APP_ROOT"
-  while true; do
-    "$NODE_BIN" "${APP_ROOT}/src/server.mjs" >>"$LOG_FILE" 2>&1 &
-    CHILD_PID=$!
-    echo "$CHILD_PID" > "$PID_FILE"
-    set +e
-    wait "$CHILD_PID"
-    CODE=$?
-    set -e
-    if [ "$CODE" -eq 42 ]; then
-      sleep 1
-      continue
-    fi
-    rm -f "$PID_FILE"
-    break
-  done
+  "$NODE_BIN" "${APP_ROOT}/src/server.mjs" >>"$LOG_FILE" 2>&1 &
+  CHILD_PID=$!
+  echo "$CHILD_PID" > "$PID_FILE"
+  wait "$CHILD_PID" || true
+  rm -f "$PID_FILE"
 ) </dev/null >/dev/null 2>&1 &
 
 # Wait up to 20s for local server to be ready
@@ -551,21 +541,11 @@ fi
 
 (
   cd "$APP_ROOT"
-  while true; do
-    "$NODE_BIN" "${APP_ROOT}/src/server.mjs" >>"$LOG_FILE" 2>&1 &
-    CHILD_PID=$!
-    echo "$CHILD_PID" > "$PID_FILE"
-    set +e
-    wait "$CHILD_PID"
-    CODE=$?
-    set -e
-    if [ "$CODE" -eq 42 ]; then
-      sleep 1
-      continue
-    fi
-    rm -f "$PID_FILE"
-    break
-  done
+  "$NODE_BIN" "${APP_ROOT}/src/server.mjs" >>"$LOG_FILE" 2>&1 &
+  CHILD_PID=$!
+  echo "$CHILD_PID" > "$PID_FILE"
+  wait "$CHILD_PID" || true
+  rm -f "$PID_FILE"
 ) </dev/null >/dev/null 2>&1 &
 
 READY_PORT=""
@@ -902,77 +882,10 @@ def update_release_manifests(version: str, repo: str, out_dir: Path):
             info[fname] = {"sha256": h, "size": sz, "url": f"{base_url}/{fname}"}
 
     (out_dir / "SHA256SUMS.txt").write_bytes(to_lf_bytes("\n".join(sums_lines) + "\n"))
-
-    win_zip = info.get(f"Mita-Detector-Portable-v{version}.zip", {})
-    win_exe = info.get(f"Mita-Detector-Setup-v{version}.exe", {})
-    mac_arm = info.get(f"Mita-Detector-macOS-arm64-v{version}.tar.gz", {})
-    mac_x64 = info.get(f"Mita-Detector-macOS-x64-v{version}.tar.gz", {})
-    lin_x64_tar = info.get(f"Mita-Detector-Linux-x64-v{version}.tar.gz", {})
-    lin_x64_deb = info.get(f"Mita-Detector-Linux-x64-v{version}.deb", {})
-    lin_arm_tar = info.get(f"Mita-Detector-Linux-arm64-v{version}.tar.gz", {})
-    lin_arm_deb = info.get(f"Mita-Detector-Linux-arm64-v{version}.deb", {})
-
-    manifest = {
-        "version": version,
-        "releasedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "minVersion": "1.0.0",
-        "mandatory": False,
-        "requiresInstaller": False,
-        "title": f"米塔检测 v{version}（全平台公开内测版）",
-        "notes": [
-            f"米塔检测 v{version} 正式补齐 Windows + macOS (Apple Silicon / Intel) + Linux (.deb & 便携包 x64 / arm64) 全平台支持",
-            "顶部与默认欢迎公告内置官方模型对比站 https://compare.mitaaita.com/ 入口，支持一键「不再弹出」",
-            "跨平台支持 Cursor / Cline / Codex / Antigravity / Claude Code / Gemini CLI 自动探测与统一 SQLite 建表",
-            "内置跨平台剪贴板读取与 SHA-256 校验应用内自动更新"
-        ],
-        "downloadUrl": win_zip.get("url", ""),
-        "installerUrl": win_exe.get("url", ""),
-        "releasePageUrl": f"https://github.com/{repo}/releases/tag/v{version}",
-        "sha256": win_zip.get("sha256", ""),
-        "installerSha256": win_exe.get("sha256", ""),
-        "sizeBytes": win_zip.get("size", 0),
-        "installerSizeBytes": win_exe.get("size", 0),
-        "platforms": {
-            "win32-x64": {
-                "downloadUrl": win_zip.get("url", ""),
-                "sha256": win_zip.get("sha256", ""),
-                "sizeBytes": win_zip.get("size", 0),
-                "installerUrl": win_exe.get("url", ""),
-                "installerSha256": win_exe.get("sha256", ""),
-                "installerSizeBytes": win_exe.get("size", 0),
-            },
-            "darwin-arm64": {
-                "downloadUrl": mac_arm.get("url", ""),
-                "sha256": mac_arm.get("sha256", ""),
-                "sizeBytes": mac_arm.get("size", 0),
-                "installerUrl": mac_arm.get("url", ""),
-            },
-            "darwin-x64": {
-                "downloadUrl": mac_x64.get("url", ""),
-                "sha256": mac_x64.get("sha256", ""),
-                "sizeBytes": mac_x64.get("size", 0),
-                "installerUrl": mac_x64.get("url", ""),
-            },
-            "linux-x64": {
-                "downloadUrl": lin_x64_tar.get("url", ""),
-                "sha256": lin_x64_tar.get("sha256", ""),
-                "sizeBytes": lin_x64_tar.get("size", 0),
-                "installerUrl": lin_x64_deb.get("url", ""),
-                "installerSha256": lin_x64_deb.get("sha256", ""),
-                "installerSizeBytes": lin_x64_deb.get("size", 0),
-            },
-            "linux-arm64": {
-                "downloadUrl": lin_arm_tar.get("url", ""),
-                "sha256": lin_arm_tar.get("sha256", ""),
-                "sizeBytes": lin_arm_tar.get("size", 0),
-                "installerUrl": lin_arm_deb.get("url", ""),
-                "installerSha256": lin_arm_deb.get("sha256", ""),
-                "installerSizeBytes": lin_arm_deb.get("size", 0),
-            },
-        },
-    }
-    (out_dir / "latest.json").write_bytes(to_lf_bytes(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"))
-    print(f"[manifest] Updated SHA256SUMS.txt ({len(sums_lines)} files) and multi-platform latest.json")
+    latest_path = out_dir / "latest.json"
+    if latest_path.exists():
+        latest_path.unlink()
+    print(f"[manifest] Updated SHA256SUMS.txt ({len(sums_lines)} files)")
 
 
 def main():

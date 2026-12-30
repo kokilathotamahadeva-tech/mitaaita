@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { parseNumbers } from '../engine/fingerprint-v1/vendor/fingerprint-core.mjs';
 
@@ -11,57 +10,106 @@ export function getCodexHome() {
 }
 
 /**
- * Resolve runnable codex command on Windows / macOS / Linux.
+ * Resolve an npm .cmd wrapper to its underlying .js script path so Codex can be invoked
+ * directly with the bundled Node runtime (without spawning any command shell).
+ */
+async function resolveNpmCmdTargetJs(cmdPath) {
+  try {
+    const content = await fs.readFile(cmdPath, 'utf8');
+    const m = content.match(/"%dp0%\\([^"]+\.js)"/i) || content.match(/%dp0%\\([^\s"]+\.js)/i);
+    if (m && m[1]) {
+      const target = path.resolve(path.dirname(cmdPath), m[1]);
+      await fs.access(target);
+      return target;
+    }
+  } catch {}
+  return null;
+}
+
+async function readCodexPackageVersion(scriptPath) {
+  try {
+    let dir = path.dirname(scriptPath);
+    for (let i = 0; i < 4; i++) {
+      const pkgFile = path.join(dir, 'package.json');
+      try {
+        const pkg = JSON.parse(await fs.readFile(pkgFile, 'utf8'));
+        if (pkg?.version) return `codex-cli ${pkg.version}`;
+      } catch {}
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  } catch {}
+  return 'codex-cli';
+}
+
+/**
+ * Passive, zero-child-process Codex CLI detection on Windows / macOS / Linux.
+ * Never spawns external command shells on startup (avoids AV behavioral heuristics).
  */
 export async function detectCodexCli() {
   const home = os.homedir();
-  const candidates = process.platform === 'win32'
-    ? [
-        path.join(process.env.APPDATA || '', 'npm', 'codex.cmd'),
-        path.join(process.env.USERPROFILE || '', 'AppData', 'Roaming', 'npm', 'codex.cmd'),
-        'codex.cmd',
-        'codex'
-      ]
-    : [
-        'codex',
-        '/opt/homebrew/bin/codex',
-        '/usr/local/bin/codex',
-        path.join(home, '.local', 'bin', 'codex'),
-        path.join(home, '.npm-global', 'bin', 'codex'),
-        path.join(home, '.volta', 'bin', 'codex')
-      ];
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).map((d) => d.trim().replace(/^"|"$/g, '')).filter(Boolean);
 
-  for (const cmd of candidates) {
-    if (!cmd) continue;
-    if (path.isAbsolute(cmd)) {
-      try { await fs.access(cmd); } catch { continue; }
-    }
-    const version = await runQuickVersion(cmd);
-    if (version) return { installed: true, command: cmd, version };
-  }
-  return { installed: false, command: null, version: null };
-}
-
-function runQuickVersion(cmd) {
-  return new Promise((resolve) => {
-    const isCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd);
-    const child = isCmd
-      ? spawn('cmd.exe', ['/d', '/s', '/c', `"${cmd}" --version`], { windowsHide: true })
-      : spawn(cmd, ['--version'], { windowsHide: true, shell: process.platform === 'win32' });
-    let out = '';
-    const timer = setTimeout(() => { try { child.kill(); } catch {} resolve(null); }, 4500);
-    child.stdout?.on('data', (d) => { out += d.toString('utf8'); });
-    child.on('error', () => { clearTimeout(timer); resolve(null); });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      if (code === 0 && out.trim()) {
-        const line = out.trim().split(/\r?\n/).find((l) => /codex/i.test(l)) || out.trim();
-        resolve(line.trim());
-      } else {
-        resolve(null);
+  if (process.platform === 'win32') {
+    const winCandidates = [
+      path.join(process.env.APPDATA || '', 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js'),
+      path.join(process.env.USERPROFILE || home, 'AppData', 'Roaming', 'npm', 'node_modules', '@openai', 'codex', 'bin', 'codex.js'),
+      path.join(process.env.APPDATA || '', 'npm', 'codex.cmd'),
+      path.join(process.env.USERPROFILE || home, 'AppData', 'Roaming', 'npm', 'codex.cmd'),
+      ...pathDirs.map((d) => path.join(d, 'codex.cmd')),
+      ...pathDirs.map((d) => path.join(d, 'codex.exe'))
+    ];
+    const seen = new Set();
+    for (const candidate of winCandidates) {
+      if (!candidate || seen.has(candidate.toLowerCase())) continue;
+      seen.add(candidate.toLowerCase());
+      try { await fs.access(candidate); } catch { continue; }
+      if (/\.js$/i.test(candidate)) {
+        const version = await readCodexPackageVersion(candidate);
+        return { installed: true, command: candidate, scriptPath: candidate, version };
       }
-    });
-  });
+      if (/\.cmd$/i.test(candidate)) {
+        const jsPath = await resolveNpmCmdTargetJs(candidate);
+        if (jsPath) {
+          const version = await readCodexPackageVersion(jsPath);
+          return { installed: true, command: candidate, scriptPath: jsPath, version };
+        }
+        return { installed: true, command: candidate, scriptPath: null, version: 'codex-cli' };
+      }
+      if (/\.exe$/i.test(candidate)) {
+        return { installed: true, command: candidate, scriptPath: null, version: 'codex-cli' };
+      }
+    }
+    return { installed: false, command: null, scriptPath: null, version: null };
+  }
+
+  const unixCandidates = [
+    ...pathDirs.map((d) => path.join(d, 'codex')),
+    '/opt/homebrew/bin/codex',
+    '/usr/local/bin/codex',
+    path.join(home, '.local', 'bin', 'codex'),
+    path.join(home, '.npm-global', 'bin', 'codex'),
+    path.join(home, '.volta', 'bin', 'codex')
+  ];
+  const seen = new Set();
+  for (const candidate of unixCandidates) {
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    try {
+      await fs.access(candidate);
+      let realTarget = candidate;
+      try { realTarget = await fs.realpath(candidate); } catch {}
+      const version = await readCodexPackageVersion(realTarget);
+      return {
+        installed: true,
+        command: candidate,
+        scriptPath: /\.m?js$/i.test(realTarget) ? realTarget : null,
+        version
+      };
+    } catch {}
+  }
+  return { installed: false, command: null, scriptPath: null, version: null };
 }
 
 /**

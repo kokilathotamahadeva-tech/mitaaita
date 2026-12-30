@@ -8,8 +8,11 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("米塔检测")]
-[assembly: AssemblyDescription("米塔检测（内测版）— 本地多厂商 AI 降智检测与 90 模型 WASM 指纹实测桌面应用")]
+[assembly: AssemblyDescription("米塔检测（内测版）— 本地多厂商 AI 降智检测与 90 模型离线指纹分析桌面工具")]
+[assembly: AssemblyCompany("米塔检测 (compare.mitaaita.com)")]
 [assembly: AssemblyProduct("米塔检测")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Mita Detector (MIT License)")]
+[assembly: AssemblyConfiguration("Release")]
 [assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
 
@@ -418,27 +421,6 @@ namespace ModelDialDetectorApp
 
             _nodeProcess = new Process();
             _nodeProcess.StartInfo = psi;
-            _nodeProcess.EnableRaisingEvents = true;
-            _nodeProcess.Exited += (s, e) =>
-            {
-                try
-                {
-                    Process p = s as Process;
-                    if (!_exiting && p != null && p.ExitCode == 42)
-                    {
-                        // Exit code 42 = hot-update applied! Respawn the updated backend seamlessly.
-                        ThreadPool.QueueUserWorkItem(_ =>
-                        {
-                            Thread.Sleep(350);
-                            if (!_exiting && EnsureServerRunning() && _trayIcon != null)
-                            {
-                                _trayIcon.ShowBalloonTip(3000, "米塔检测", "新版本已完成热更新并自动重启就绪！", ToolTipIcon.Info);
-                            }
-                        });
-                    }
-                }
-                catch { }
-            };
 
             string logPath = Path.Combine(dataDir, "server.log");
             string errPath = Path.Combine(dataDir, "server-err.log");
@@ -558,8 +540,12 @@ namespace ModelDialDetectorApp
             {
                 if (_nodeProcess != null && !_nodeProcess.HasExited)
                 {
-                    _nodeProcess.Kill();
-                    _nodeProcess.WaitForExit(2000);
+                    // Wait politely for /api/shutdown HTTP handler to exit cleanly before falling back
+                    if (!_nodeProcess.WaitForExit(3000))
+                    {
+                        _nodeProcess.CloseMainWindow();
+                        _nodeProcess.WaitForExit(1000);
+                    }
                 }
             }
             catch { }
