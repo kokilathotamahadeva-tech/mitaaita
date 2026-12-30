@@ -277,7 +277,7 @@ read_active_port() {
 
 is_alive() {
   local p="$1"
-  curl -sf --max-time 1 "http://127.0.0.1:${p}/api/history" >/dev/null 2>&1
+  curl -sf --max-time 1 "http://127.0.0.1:${p}/api/startup-status" >/dev/null 2>&1
 }
 
 open_app_window() {
@@ -338,13 +338,13 @@ fi
 
 # Wait up to 20s for local server to be ready
 READY_PORT=""
-for _ in $(seq 1 40); do
+for _ in $(seq 1 80); do
   P="$(read_active_port)"
   if is_alive "$P"; then
     READY_PORT="$P"
     break
   fi
-  sleep 0.5
+  sleep 0.2
 done
 
 if [ -n "$READY_PORT" ]; then
@@ -492,11 +492,11 @@ read_active_port() {
 is_alive() {
   local p="$1"
   if command -v curl >/dev/null 2>&1; then
-    curl -sf --max-time 1 "http://127.0.0.1:${p}/api/history" >/dev/null 2>&1
+    curl -sf --max-time 1 "http://127.0.0.1:${p}/api/startup-status" >/dev/null 2>&1
   elif command -v wget >/dev/null 2>&1; then
-    wget -qO- --timeout=1 "http://127.0.0.1:${p}/api/history" >/dev/null 2>&1
+    wget -qO- --timeout=1 "http://127.0.0.1:${p}/api/startup-status" >/dev/null 2>&1
   else
-    "$NODE_BIN" -e "fetch('http://127.0.0.1:${p}/api/history').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1
+    "$NODE_BIN" -e "fetch('http://127.0.0.1:${p}/api/startup-status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1
   fi
 }
 
@@ -569,13 +569,13 @@ fi
 ) </dev/null >/dev/null 2>&1 &
 
 READY_PORT=""
-for _ in $(seq 1 40); do
+for _ in $(seq 1 80); do
   P="$(read_active_port)"
   if is_alive "$P"; then
     READY_PORT="$P"
     break
   fi
-  sleep 0.5
+  sleep 0.2
 done
 
 if [ -n "$READY_PORT" ]; then

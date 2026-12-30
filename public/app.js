@@ -250,6 +250,145 @@ function initTheme() {
   });
 }
 
+/* ---------------- Startup Guide & Bootstrap ---------------- */
+let _startupSkippedEarly = false;
+let _startupBootstrapDone = false;
+
+function renderStartupGuide(st) {
+  if (!st) return;
+  const elapsedEl = $('#startup-elapsed');
+  if (elapsedEl) elapsedEl.textContent = `${((st.elapsedMs || 0) / 1000).toFixed(1)}s`;
+
+  const pct = Math.max(5, Math.min(100, Number(st.progressPct || 0)));
+  const pctEl = $('#startup-progress-pct');
+  const fillEl = $('#startup-progress-fill');
+  const txtEl = $('#startup-status-text');
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (txtEl && st.statusText) txtEl.textContent = st.statusText;
+
+  const reassure = document.querySelector('.startup-reassure');
+  if (reassure) {
+    if (st.ready) {
+      reassure.classList.add('done');
+      reassure.innerHTML = '<span>✅</span><span>初始化全部完成，正在进入「米塔检测」主界面...</span>';
+    } else {
+      reassure.classList.remove('done');
+    }
+  }
+
+  const stepsBox = $('#startup-steps-list');
+  if (stepsBox && Array.isArray(st.steps)) {
+    stepsBox.innerHTML = st.steps.map((step, i) => {
+      const cls = step.state || 'pending';
+      const icon = cls === 'done' ? '✅' : cls === 'error' ? '❌' : cls === 'active' ? '<span class="spinner"></span>' : '○';
+      return `<div class="startup-step ${esc(cls)}">
+        <span class="startup-step-icon">${icon}</span>
+        <div class="startup-step-body">
+          <div class="startup-step-title">${i + 1}. ${esc(step.title || '')}</div>
+          <div class="startup-step-detail">${esc(step.detail || '')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const chipsBox = $('#startup-vendor-chips');
+  if (chipsBox && Array.isArray(st.sync?.vendors)) {
+    chipsBox.innerHTML = st.sync.vendors.map((v) => {
+      const cls = v.state || 'pending';
+      let tag = '';
+      if (cls === 'scanning') tag = '<span class="spinner" style="width:10px;height:10px;"></span> 扫描中';
+      else if (cls === 'done') tag = `✓ ${v.convCount}项`;
+      else if (cls === 'empty') tag = '未检测到';
+      else if (cls === 'error') tag = '跳过';
+      else tag = '等待中';
+      return `<span class="startup-vchip ${esc(cls)}">${esc(v.displayName || v.id)} <span style="opacity:0.85;">${tag}</span></span>`;
+    }).join('');
+  }
+
+  const railBanner = $('#rail-sync-banner');
+  const railBannerTxt = $('#rail-sync-banner-text');
+  if (railBanner && _startupSkippedEarly && !st.ready) {
+    railBanner.classList.remove('hidden');
+    if (railBannerTxt) railBannerTxt.textContent = st.statusText || '后台正在读取本机对话记录...';
+  }
+}
+
+function hideStartupGuideOverlay() {
+  const overlay = $('#startup-guide-overlay');
+  if (!overlay || overlay.classList.contains('hidden')) return;
+  overlay.classList.add('fade-out');
+  setTimeout(() => overlay.classList.add('hidden'), 280);
+}
+
+async function waitForStartupReadyAndBootstrap() {
+  const skipBtn = $('#btn-startup-skip');
+  if (skipBtn && !skipBtn.dataset.bound) {
+    skipBtn.dataset.bound = '1';
+    skipBtn.addEventListener('click', () => {
+      _startupSkippedEarly = true;
+      hideStartupGuideOverlay();
+      const railBanner = $('#rail-sync-banner');
+      if (railBanner) railBanner.classList.remove('hidden');
+      if (!_startupBootstrapDone) {
+        _startupBootstrapDone = true;
+        bootstrap();
+      }
+    });
+  }
+
+  const startedAt = Date.now();
+  let firstCheck = true;
+
+  while (true) {
+    let st = null;
+    try {
+      const res = await fetch('/api/startup-status', { cache: 'no-store' });
+      if (res.ok) st = await res.json();
+    } catch {}
+
+    if (st) {
+      renderStartupGuide(st);
+      if (st.ready) {
+        $('#rail-sync-banner')?.classList.add('hidden');
+        if (firstCheck) {
+          // Server already warm (page reload or reopened window): enter immediately without delay!
+          $('#startup-guide-overlay')?.classList.add('hidden');
+        } else if (!_startupSkippedEarly) {
+          await new Promise((r) => setTimeout(r, 420));
+          hideStartupGuideOverlay();
+        }
+        if (!_startupBootstrapDone) {
+          _startupBootstrapDone = true;
+          await bootstrap();
+        } else {
+          // User entered early: refresh project list now that full scan is done!
+          await loadProjectsList(true);
+          toast(`✅ 后台初始化完成，已加载 ${st.sync?.totalConversations || 0} 个本地项目！`, 3500);
+        }
+        return;
+      }
+    } else {
+      const txtEl = $('#startup-status-text');
+      if (txtEl) txtEl.textContent = '正在等待本地检测服务响应...';
+      const elapsedEl = $('#startup-elapsed');
+      if (elapsedEl) elapsedEl.textContent = `${((Date.now() - startedAt) / 1000).toFixed(1)}s`;
+    }
+
+    firstCheck = false;
+    // Safety valve: after 45s never trap user on overlay
+    if (Date.now() - startedAt > 45000 && !_startupSkippedEarly) {
+      hideStartupGuideOverlay();
+      if (!_startupBootstrapDone) {
+        _startupBootstrapDone = true;
+        await bootstrap();
+      }
+      return;
+    }
+    await new Promise((r) => setTimeout(r, _startupSkippedEarly ? 650 : 250));
+  }
+}
+
 /* ---------------- Bootstrap ---------------- */
 async function bootstrap() {
   try {
@@ -2543,4 +2682,4 @@ function bindEvents() {
 
 initTheme();
 bindEvents();
-bootstrap();
+waitForStartupReadyAndBootstrap();

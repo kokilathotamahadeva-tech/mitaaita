@@ -60,14 +60,14 @@ curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/m
 ### 🔒 全平台 SHA-256 校验值（`v1.2.0-beta.1`）
 
 ```text
-d88e5ab2b859c6bb664efc5775f6920f09a7b4ec18bdbe13509e003550b71efd  Mita-Detector-Setup-v1.2.0-beta.1.exe
-bfc8df985f8b98dc3c3017b429b47e81defbc3f631f04628961c56fe1ad440b5  Mita-Detector-Portable-v1.2.0-beta.1.zip
-3d8a52bb6d8651e48c85555e82f5f64846b9a5dd8a40b317d2932a84cc6012a7  Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
-1a0790672539a8f4028f9ab4601ed1ec9e14213a5c04068b6d001b7f7b05a631  Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
-1ad14caf5349514704a18ab507cb188e399ac0c6562a2e4b0638f03d668780a9  Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
-03d4cdb80a2af03793347eb2c102c63569745d29ce642091a2197b1aa9e52184  Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
-ac4b57778032942a1e11115bcca9c568a58026636a78cf84e14105fafc8e2e30  Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb
-4c95949aad9145ab42a8ee5a70df0526b4dd5d6354192ce8e296474ee8a6ed7d  Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz
+63b3a7fad69c1b978f370ac3b0a96c086af13c076ae7791e0e139f39f1724d8d  Mita-Detector-Setup-v1.2.0-beta.1.exe
+b3d11c4e82c86deaa77609c5d57c26e7dc389120186ea22e8098235a03e1f6ea  Mita-Detector-Portable-v1.2.0-beta.1.zip
+a0a6af06ba7bbce68093603c1f3307e5840f02b8bd7c07196f1d77de302139da  Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
+b16a019a0b0652d32ccb010e0ed010f90d80c506f0cf2211519e4d50f9e27dda  Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
+115604f4e49f68dab3e268076ce372c65b49f1db21a1fe782ff82814fce97496  Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
+26b74cc9ee050d270dc7f78173c065be652612fd2ede7e656ea7acf7d15f6840  Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
+aae64a4fa7385669087a9efa4435a89a251c76593bed8ca427631502ff3ab694  Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb
+b1d0653a224577ea54c238524ccb979295195b03d4a5fc16dcd23c515c40f253  Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz
 ```
 
 > **系统安全提示说明**：内测版暂未购买付费代码签名证书。Windows 若 SmartScreen 提示「未知发布者」，核对 SHA-256 后点「更多信息」→「仍要运行」；macOS 使用上方一键命令或双击 `安装到应用程序.command` 会自动处理隔离属性，无需手动配置。

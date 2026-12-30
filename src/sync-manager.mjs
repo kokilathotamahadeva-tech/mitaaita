@@ -24,6 +24,35 @@ let _lastSyncSummary = null;
 let _firstBuildBanner = null;
 const _lastVendorSyncAt = new Map();
 
+let _liveSyncProgress = {
+  running: false,
+  finished: false,
+  startedAt: 0,
+  finishedAt: 0,
+  completedCount: 0,
+  totalCount: ADAPTERS.length,
+  totalConversations: 0,
+  detectedVendorCount: 0,
+  isFirstBuild: false,
+  currentVendor: '',
+  error: null,
+  vendors: ADAPTERS.map((a) => ({
+    id: a.id,
+    displayName: a.displayName,
+    shortBadge: a.shortBadge,
+    state: 'pending',
+    convCount: 0,
+    durationMs: 0
+  }))
+};
+
+export function getLiveSyncProgress() {
+  return {
+    ..._liveSyncProgress,
+    vendors: _liveSyncProgress.vendors.map((v) => ({ ...v }))
+  };
+}
+
 const MIN_INCREMENTAL_COOLDOWN_MS = 5000;
 
 export async function syncVendor(vendorId, { force = false, customDir = '' } = {}) {
@@ -143,27 +172,74 @@ export async function syncAllVendors({ force = false } = {}) {
   const countsBefore = getDbTableCounts();
   const wasEmpty = countsBefore.conversations === 0;
 
-  // Run all vendor adapters concurrently for fast multi-vendor table builds!
-  const results = await Promise.all(
-    ADAPTERS.map((adapter) => syncVendor(adapter.id, { force }).catch((err) => ({
-      vendorId: adapter.id,
-      displayName: adapter.displayName,
-      shortBadge: adapter.shortBadge,
-      available: false,
-      detectedPath: '',
+  _liveSyncProgress = {
+    running: true,
+    finished: false,
+    startedAt: t0,
+    finishedAt: 0,
+    completedCount: 0,
+    totalCount: ADAPTERS.length,
+    totalConversations: 0,
+    detectedVendorCount: 0,
+    isFirstBuild: wasEmpty,
+    currentVendor: ADAPTERS[0]?.displayName || '',
+    error: null,
+    vendors: ADAPTERS.map((a) => ({
+      id: a.id,
+      displayName: a.displayName,
+      shortBadge: a.shortBadge,
+      state: 'scanning',
       convCount: 0,
-      added: 0,
-      updated: 0,
-      skipped: 0,
-      pruned: 0,
-      durationMs: 0,
-      error: err.message
-    })))
+      durationMs: 0
+    }))
+  };
+
+  // Run all vendor adapters concurrently for fast multi-vendor table builds,
+  // updating live per-vendor progress as each adapter finishes!
+  const results = await Promise.all(
+    ADAPTERS.map((adapter, idx) =>
+      syncVendor(adapter.id, { force })
+        .catch((err) => ({
+          vendorId: adapter.id,
+          displayName: adapter.displayName,
+          shortBadge: adapter.shortBadge,
+          available: false,
+          detectedPath: '',
+          convCount: 0,
+          added: 0,
+          updated: 0,
+          skipped: 0,
+          pruned: 0,
+          durationMs: 0,
+          error: err.message
+        }))
+        .then((res) => {
+          const item = _liveSyncProgress.vendors[idx];
+          if (item) {
+            item.state = res.error ? 'error' : (res.convCount > 0 ? 'done' : 'empty');
+            item.convCount = Number(res.convCount || 0);
+            item.durationMs = Number(res.durationMs || 0);
+          }
+          _liveSyncProgress.completedCount += 1;
+          _liveSyncProgress.totalConversations = _liveSyncProgress.vendors.reduce((s, v) => s + v.convCount, 0);
+          _liveSyncProgress.detectedVendorCount = _liveSyncProgress.vendors.filter((v) => v.convCount > 0).length;
+          const nextScanning = _liveSyncProgress.vendors.find((v) => v.state === 'scanning');
+          _liveSyncProgress.currentVendor = nextScanning ? nextScanning.displayName : '';
+          return res;
+        })
+    )
   );
 
   const totalDurationMs = Date.now() - t0;
   const totalConversations = results.reduce((s, r) => s + r.convCount, 0);
   const detectedVendors = results.filter((r) => r.convCount > 0);
+  _liveSyncProgress.running = false;
+  _liveSyncProgress.finished = true;
+  _liveSyncProgress.finishedAt = Date.now();
+  _liveSyncProgress.completedCount = ADAPTERS.length;
+  _liveSyncProgress.totalConversations = totalConversations;
+  _liveSyncProgress.detectedVendorCount = detectedVendors.length;
+  _liveSyncProgress.currentVendor = '';
   const summary = {
     syncedAt: new Date().toISOString(),
     isFirstBuild: wasEmpty && totalConversations > 0,

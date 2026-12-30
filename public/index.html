@@ -7,6 +7,83 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- STARTUP & FIRST-RUN SCANNING GUIDE OVERLAY (Immediate visual feedback on launch / new PC) -->
+  <div id="startup-guide-overlay" class="startup-overlay" role="status" aria-live="polite">
+    <div class="startup-card">
+      <div class="startup-head">
+        <div class="startup-brand-wrap">
+          <div class="startup-logo-pulse">米塔</div>
+          <div>
+            <div class="startup-title-row">
+              <span class="startup-title">米塔检测正在初始化</span>
+              <span class="beta-tag">内测版</span>
+            </div>
+            <div class="startup-sub">本地多厂商 AI 降智检测与 90 模型离线指纹实测</div>
+          </div>
+        </div>
+        <span id="startup-elapsed" class="startup-elapsed">0.0s</span>
+      </div>
+
+      <div class="startup-reassure">
+        <span class="spinner"></span>
+        <span>软件已成功启动，正在后台读取本机数据，请稍候（<strong>无需重复点击图标</strong>）</span>
+      </div>
+
+      <div class="startup-progress-block">
+        <div class="startup-progress-meta">
+          <span id="startup-status-text">正在连接本地检测服务...</span>
+          <strong id="startup-progress-pct">15%</strong>
+        </div>
+        <div class="startup-progress-track">
+          <div id="startup-progress-fill" class="startup-progress-fill" style="width: 15%;"></div>
+        </div>
+      </div>
+
+      <div id="startup-steps-list" class="startup-steps-list">
+        <div class="startup-step active">
+          <span class="startup-step-icon">⏳</span>
+          <div class="startup-step-body">
+            <div class="startup-step-title">1. 启动本地离线服务</div>
+            <div class="startup-step-detail">正在连接本地端口...</div>
+          </div>
+        </div>
+        <div class="startup-step pending">
+          <span class="startup-step-icon">○</span>
+          <div class="startup-step-body">
+            <div class="startup-step-title">2. 加载 90 模型 WASM 离线指纹引擎</div>
+            <div class="startup-step-detail">等待服务就绪后自动载入...</div>
+          </div>
+        </div>
+        <div class="startup-step pending">
+          <span class="startup-step-icon">○</span>
+          <div class="startup-step-body">
+            <div class="startup-step-title">3. 自动探测本机 AI 客户端并建立 SQLite 对话表</div>
+            <div class="startup-step-detail">将自动扫描 Codex、Antigravity、Claude Code、Cursor 等</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="startup-vendors-wrap">
+        <div class="startup-vendors-label">本地 AI 客户端实时扫描状态</div>
+        <div id="startup-vendor-chips" class="startup-vendor-chips">
+          <span class="startup-vchip pending">Codex</span>
+          <span class="startup-vchip pending">Antigravity</span>
+          <span class="startup-vchip pending">Claude Code</span>
+          <span class="startup-vchip pending">Cursor</span>
+          <span class="startup-vchip pending">Gemini CLI</span>
+          <span class="startup-vchip pending">Cline / Roo</span>
+        </div>
+      </div>
+
+      <div class="startup-footer">
+        <a class="startup-ad-link" href="https://compare.mitaaita.com/" target="_blank" rel="noopener">
+          🔥 官方模型对比站：<strong>https://compare.mitaaita.com/</strong>
+        </a>
+        <button id="btn-startup-skip" class="btn btn-ghost btn-sm" type="button">后台继续读取，先进入界面 →</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Top Compact Desktop Header with Mode Tabs -->
     <header class="topbar">
@@ -94,6 +171,12 @@
             <button class="rail-pill" data-rail-tab="split">⚡ 换模</button>
             <button class="rail-pill" data-rail-tab="ranking">📊 排行</button>
           </div>
+        </div>
+
+        <!-- Subtle Live Background Scanning Banner (Shown if user entered UI early while backend still scanning) -->
+        <div id="rail-sync-banner" class="rail-sync-banner hidden">
+          <span class="spinner"></span>
+          <span id="rail-sync-banner-text">后台正在扫描本机对话记录...</span>
         </div>
 
         <!-- Scrollable Native Project Title Tree -->

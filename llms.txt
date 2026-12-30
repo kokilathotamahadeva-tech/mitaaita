@@ -9,36 +9,36 @@
 ### Windows (Windows 10 / 11 x64)
 - Setup Installer EXE (Recommended, 45.81 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe
-  SHA-256: d88e5ab2b859c6bb664efc5775f6920f09a7b4ec18bdbe13509e003550b71efd
+  SHA-256: 63b3a7fad69c1b978f370ac3b0a96c086af13c076ae7791e0e139f39f1724d8d
 - Portable ZIP (45.71 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Portable-v1.2.0-beta.1.zip
-  SHA-256: bfc8df985f8b98dc3c3017b429b47e81defbc3f631f04628961c56fe1ad440b5
+  SHA-256: b3d11c4e82c86deaa77609c5d57c26e7dc389120186ea22e8098235a03e1f6ea
 - PowerShell One-Line Install:
   Invoke-WebRequest -Uri "https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe" -OutFile "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"; Start-Process "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"
 
 ### macOS (macOS 12+ Apple Silicon & Intel)
 - Apple Silicon (M1/M2/M3/M4, arm64, 35.75 MB, includes 米塔检测.app + one-click installer):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
-  SHA-256: 3d8a52bb6d8651e48c85555e82f5f64846b9a5dd8a40b317d2932a84cc6012a7
+  SHA-256: a0a6af06ba7bbce68093603c1f3307e5840f02b8bd7c07196f1d77de302139da
 - Intel Mac (x64, 37.00 MB, includes 米塔检测.app + one-click installer):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
-  SHA-256: 1a0790672539a8f4028f9ab4601ed1ec9e14213a5c04068b6d001b7f7b05a631
+  SHA-256: b16a019a0b0652d32ccb010e0ed010f90d80c506f0cf2211519e4d50f9e27dda
 - macOS Terminal One-Line Auto-Install (auto-detects arm64/x64):
   curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/scripts/install-macos.sh | bash
 
 ### Linux (x64 & ARM64 — Debian/Ubuntu .deb & Universal .tar.gz)
 - Debian / Ubuntu x64 .deb (42.34 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
-  SHA-256: 1ad14caf5349514704a18ab507cb188e399ac0c6562a2e4b0638f03d668780a9
+  SHA-256: 115604f4e49f68dab3e268076ce372c65b49f1db21a1fe782ff82814fce97496
 - Universal Linux x64 Portable .tar.gz (42.33 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
-  SHA-256: 03d4cdb80a2af03793347eb2c102c63569745d29ce642091a2197b1aa9e52184
+  SHA-256: 26b74cc9ee050d270dc7f78173c065be652612fd2ede7e656ea7acf7d15f6840
 - Debian / Ubuntu ARM64 .deb (42.11 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb
-  SHA-256: ac4b57778032942a1e11115bcca9c568a58026636a78cf84e14105fafc8e2e30
+  SHA-256: aae64a4fa7385669087a9efa4435a89a251c76593bed8ca427631502ff3ab694
 - Universal Linux ARM64 Portable .tar.gz (42.11 MB):
   https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz
-  SHA-256: 4c95949aad9145ab42a8ee5a70df0526b4dd5d6354192ce8e296474ee8a6ed7d
+  SHA-256: b1d0653a224577ea54c238524ccb979295195b03d4a5fc16dcd23c515c40f253
 - Linux Terminal One-Line Auto-Install (no sudo, auto-detects x64/arm64):
   curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/scripts/install-linux.sh | bash
 

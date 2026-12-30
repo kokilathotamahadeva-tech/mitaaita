@@ -51,6 +51,7 @@ import {
   syncAllVendors,
   syncVendor,
   getVendorsOverview,
+  getLiveSyncProgress,
   updateVendorCustomDir
 } from './sync-manager.mjs';
 import {
@@ -228,6 +229,10 @@ async function handleApi(req, res, urlObj) {
   const method = req.method || 'GET';
 
   try {
+    if (method === 'GET' && pathname === '/api/startup-status') {
+      return sendJson(res, 200, buildStartupStatus(), req);
+    }
+
     if (method === 'POST' && pathname === '/api/shutdown') {
       sendJson(res, 200, { ok: true, pid: process.pid });
       setTimeout(() => process.exit(0), 120);
@@ -857,6 +862,98 @@ async function handleStatic(req, res, urlObj) {
 
 const DEFAULT_PORT = Number(process.env.PORT || 18920);
 
+const _startupState = {
+  startedAt: Date.now(),
+  port: DEFAULT_PORT,
+  serverReady: false,
+  engineState: 'loading', // loading | ready | error
+  engineMs: 0,
+  engineModelCount: 0,
+  engineRerankReady: false,
+  engineError: null,
+  syncDone: false,
+  syncError: null
+};
+
+function buildStartupStatus() {
+  const sync = getLiveSyncProgress();
+  const engineReady = _startupState.engineState === 'ready';
+  const engineErr = _startupState.engineState === 'error';
+  const ready = (engineReady || engineErr) && (_startupState.syncDone || sync.finished);
+
+  let phase = 'booting';
+  let progressPct = 15;
+  let statusText = '正在启动本地检测服务...';
+
+  if (engineErr) {
+    phase = 'error';
+    progressPct = 100;
+    statusText = `离线指纹引擎加载失败：${_startupState.engineError || '未知错误'}`;
+  } else if (!engineReady) {
+    phase = 'loading_engine';
+    progressPct = 35;
+    statusText = '正在加载 ModelDial 90 模型离线 WASM 指纹引擎...';
+  } else if (!ready) {
+    phase = 'scanning_vendors';
+    const ratio = sync.totalCount > 0 ? sync.completedCount / sync.totalCount : 0;
+    progressPct = Math.min(95, 48 + Math.round(ratio * 47));
+    const cur = sync.currentVendor ? `（正在读取 ${sync.currentVendor}）` : '';
+    statusText = `正在扫描本机 AI 客户端对话记录并建立 SQLite 索引 ${sync.completedCount}/${sync.totalCount}${cur}...`;
+  } else {
+    phase = 'ready';
+    progressPct = 100;
+    statusText = sync.totalConversations > 0
+      ? `初始化完成！已发现 ${sync.totalConversations} 个本地项目（覆盖 ${sync.detectedVendorCount} 个客户端）`
+      : '初始化完成！已就绪，正在进入米塔检测主界面';
+  }
+
+  return {
+    appVersion: getAppVersion(),
+    ready,
+    phase,
+    progressPct,
+    elapsedMs: Date.now() - _startupState.startedAt,
+    port: _startupState.port,
+    statusText,
+    engine: {
+      state: _startupState.engineState,
+      ms: _startupState.engineMs,
+      modelCount: _startupState.engineModelCount,
+      rerankReady: _startupState.engineRerankReady,
+      error: _startupState.engineError
+    },
+    sync,
+    steps: [
+      {
+        id: 'server',
+        title: '启动本地离线服务',
+        state: _startupState.serverReady ? 'done' : 'active',
+        detail: _startupState.serverReady ? `已就绪（127.0.0.1:${_startupState.port}）` : '正在绑定本地端口...'
+      },
+      {
+        id: 'engine',
+        title: '加载 90 模型 WASM 离线指纹引擎',
+        state: engineReady ? 'done' : (engineErr ? 'error' : 'active'),
+        detail: engineReady
+          ? `已加载 ${_startupState.engineModelCount} 模型${_startupState.engineRerankReady ? ' · WASM' : ''}（${(_startupState.engineMs / 1000).toFixed(1)}s）`
+          : (engineErr ? (_startupState.engineError || '加载失败') : '首次打开需载入 13.3MB 离线指纹库...')
+      },
+      {
+        id: 'sync',
+        title: '自动探测本机 AI 客户端并建立 SQLite 对话表',
+        state: ready ? 'done' : (engineReady ? 'active' : 'pending'),
+        detail: ready
+          ? (sync.totalConversations > 0
+              ? `已索引 ${sync.totalConversations} 个对话项目（${sync.detectedVendorCount} 个客户端）`
+              : '扫描完成（暂未发现本地对话，可随时手动指定路径或使用自动/网页检测）')
+          : (engineReady
+              ? `已完成 ${sync.completedCount}/${sync.totalCount} 个客户端，已发现 ${sync.totalConversations} 个项目...`
+              : '等待指纹引擎加载完成后自动开始')
+      }
+    ]
+  };
+}
+
 function startListening(server, port, maxAttempts = 15) {
   return new Promise((resolve, reject) => {
     let current = port;
@@ -879,8 +976,7 @@ function startListening(server, port, maxAttempts = 15) {
 
 async function main() {
   const t0 = Date.now();
-  await getEngine();
-  console.log(`[ModelDial Desktop] 90-model WASM fingerprint engine ready in ${Date.now() - t0}ms`);
+  _startupState.startedAt = t0;
 
   const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
@@ -890,26 +986,49 @@ async function main() {
     return handleStatic(req, res, urlObj);
   });
 
+  // Bind HTTP port IMMEDIATELY (<150ms) so native launcher & frontend Startup Guide open right away!
   const port = await startListening(server, DEFAULT_PORT);
-  const appUrl = `http://127.0.0.1:${port}`;
-  console.log(`[ModelDial Desktop] Running at ${appUrl}`);
+  _startupState.port = port;
+  _startupState.serverReady = true;
 
-  // Kick off background initial multi-vendor SQLite table build immediately on startup!
-  ensureInitialSync()
-    .then((s) => {
-      console.log(`[ModelDial Desktop] SQLite index ready in ${s.totalDurationMs}ms: ${s.totalConversations} conversations across ${s.detectedVendorCount} clients (added=${s.totalAdded}, updated=${s.totalUpdated}, skipped=${s.totalSkipped})`);
-    })
-    .catch((err) => {
-      console.warn('[ModelDial Desktop] Background sync warning:', err.message);
-    });
-
-  // Kick off silent background update check (offline-safe, non-blocking)
-  scheduleBackgroundUpdateCheck();
-
-  // Write active port file so launcher script knows which port to open in native desktop window
+  // Write active port file immediately so launcher opens the desktop window without silent wait
   const portFile = path.join(getDataDir(), 'active-port.txt');
   await fs.mkdir(path.dirname(portFile), { recursive: true });
   await fs.writeFile(portFile, String(port), 'utf8');
+
+  const appUrl = `http://127.0.0.1:${port}`;
+  console.log(`[Mita Detector] Running at ${appUrl} (listening in ${Date.now() - t0}ms)`);
+
+  // Load 90-model WASM fingerprint engine & initial multi-vendor SQLite scan in background
+  // while frontend displays real-time Startup Guide progress via /api/startup-status!
+  (async () => {
+    try {
+      const engStart = Date.now();
+      const eng = await getEngine();
+      _startupState.engineState = 'ready';
+      _startupState.engineMs = Date.now() - engStart;
+      _startupState.engineModelCount = eng?.models?.length || 90;
+      _startupState.engineRerankReady = Boolean(eng?.rerankReady);
+      console.log(`[Mita Detector] 90-model WASM fingerprint engine ready in ${_startupState.engineMs}ms`);
+    } catch (err) {
+      _startupState.engineState = 'error';
+      _startupState.engineError = err.message;
+      console.error('[Mita Detector] Engine load error:', err);
+    }
+
+    try {
+      const s = await ensureInitialSync();
+      _startupState.syncDone = true;
+      console.log(`[Mita Detector] SQLite index ready in ${s.totalDurationMs}ms: ${s.totalConversations} conversations across ${s.detectedVendorCount} clients (added=${s.totalAdded}, updated=${s.totalUpdated}, skipped=${s.totalSkipped})`);
+    } catch (err) {
+      _startupState.syncDone = true;
+      _startupState.syncError = err.message;
+      console.warn('[Mita Detector] Background sync warning:', err.message);
+    }
+  })();
+
+  // Kick off silent background update check (offline-safe, non-blocking)
+  scheduleBackgroundUpdateCheck();
 
   process.on('exit', () => closeDb());
 }

@@ -43,13 +43,18 @@ namespace ModelDialDetectorApp
             {
                 if (!createdNew)
                 {
-                    // Already running: reopen the desktop app window on the active port
-                    int existingPort = ReadActivePort(appRoot);
-                    if (existingPort > 0 && IsServerAlive(existingPort))
+                    // Another instance is already running OR mid-startup: wait briefly for it and open window cleanly
+                    for (int waitIdx = 0; waitIdx < 32; waitIdx++)
                     {
-                        OpenAppWindow(appRoot, existingPort, false);
-                        return;
+                        int existingPort = ReadActivePort(appRoot);
+                        if (existingPort > 0 && IsServerAlive(existingPort))
+                        {
+                            OpenAppWindow(appRoot, existingPort, false);
+                            return;
+                        }
+                        Thread.Sleep(250);
                     }
+                    return;
                 }
 
                 using (DetectorTrayContext ctx = new DetectorTrayContext(appRoot))
@@ -90,7 +95,7 @@ namespace ModelDialDetectorApp
         {
             try
             {
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/history");
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/startup-status");
                 req.Method = "GET";
                 req.Timeout = 1200;
                 req.ReadWriteTimeout = 1200;
@@ -171,6 +176,125 @@ namespace ModelDialDetectorApp
         }
     }
 
+    class StartupSplashForm : Form
+    {
+        private readonly Label _lblStatus;
+        private readonly ProgressBar _progress;
+
+        public StartupSplashForm()
+        {
+            Text = "米塔检测 · 正在启动";
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            Size = new Size(450, 224);
+            BackColor = Color.White;
+            TopMost = true;
+            ShowInTaskbar = true;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            Panel border = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1), BackColor = Color.FromArgb(203, 213, 225) };
+            Panel inner = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+            border.Controls.Add(inner);
+            Controls.Add(border);
+
+            Panel header = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Color.FromArgb(37, 99, 235) };
+            Label lblTitle = new Label
+            {
+                Text = "米塔检测 · 内测版",
+                ForeColor = Color.White,
+                Font = new Font("Microsoft YaHei UI", 13.5f, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 12)
+            };
+            Label lblSub = new Label
+            {
+                Text = "本地多厂商 AI 降智检测与 90 模型指纹实测",
+                ForeColor = Color.FromArgb(219, 234, 254),
+                Font = new Font("Microsoft YaHei UI", 8.8f),
+                AutoSize = true,
+                Location = new Point(21, 39)
+            };
+            header.Controls.Add(lblTitle);
+            header.Controls.Add(lblSub);
+            inner.Controls.Add(header);
+
+            _lblStatus = new Label
+            {
+                Text = "⏳ [1/3] 正在启动本地检测服务，请稍候...",
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = new Font("Microsoft YaHei UI", 9.8f, FontStyle.Bold),
+                AutoSize = false,
+                Size = new Size(406, 26),
+                Location = new Point(20, 82)
+            };
+            inner.Controls.Add(_lblStatus);
+
+            _progress = new ProgressBar
+            {
+                Location = new Point(20, 114),
+                Size = new Size(406, 16),
+                Style = ProgressBarStyle.Marquee,
+                MarqueeAnimationSpeed = 28
+            };
+            inner.Controls.Add(_progress);
+
+            Label lblTip = new Label
+            {
+                Text = "💡 软件已正常启动，正在后台读取本机数据，请勿重复点击桌面图标",
+                ForeColor = Color.FromArgb(37, 99, 235),
+                Font = new Font("Microsoft YaHei UI", 8.8f),
+                AutoSize = false,
+                Size = new Size(406, 24),
+                Location = new Point(20, 144)
+            };
+            inner.Controls.Add(lblTip);
+
+            Label lblAd = new Label
+            {
+                Text = "官方 AI 模型对比站：https://compare.mitaaita.com/",
+                ForeColor = Color.FromArgb(100, 116, 139),
+                Font = new Font("Microsoft YaHei UI", 8.4f),
+                AutoSize = false,
+                Size = new Size(406, 20),
+                Location = new Point(20, 184)
+            };
+            inner.Controls.Add(lblAd);
+        }
+
+        public void UpdateStatus(string text, bool isDone)
+        {
+            if (IsDisposed) return;
+            try
+            {
+                if (InvokeRequired)
+                {
+                    BeginInvoke(new Action(() => UpdateStatus(text, isDone)));
+                    return;
+                }
+                _lblStatus.Text = text;
+                if (isDone)
+                {
+                    _progress.Style = ProgressBarStyle.Continuous;
+                    _progress.Maximum = 100;
+                    _progress.Value = 100;
+                    _lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
+                }
+            }
+            catch { }
+        }
+
+        public void SafeClose()
+        {
+            if (IsDisposed) return;
+            try
+            {
+                if (InvokeRequired) { BeginInvoke(new Action(SafeClose)); return; }
+                Close();
+            }
+            catch { }
+        }
+    }
+
     class DetectorTrayContext : ApplicationContext
     {
         private readonly string _appRoot;
@@ -186,7 +310,39 @@ namespace ModelDialDetectorApp
 
         public bool Start()
         {
-            if (!EnsureServerRunning())
+            bool serverReady = false;
+            bool openedBySplash = false;
+            int savedPort = Program.ReadActivePort(_appRoot);
+            if (Program.IsServerAlive(savedPort))
+            {
+                _port = savedPort;
+                serverReady = true;
+            }
+            else
+            {
+                // Show instant native Startup Guide Splash so user immediately knows the app launched!
+                using (StartupSplashForm splash = new StartupSplashForm())
+                {
+                    splash.Shown += (s, e) =>
+                    {
+                        ThreadPool.QueueUserWorkItem(_ =>
+                        {
+                            bool ok = EnsureServerRunning(splash);
+                            serverReady = ok;
+                            if (ok)
+                            {
+                                splash.UpdateStatus("✅ [3/3] 本地服务已就绪，正在打开米塔检测窗口...", true);
+                                try { Program.OpenAppWindow(_appRoot, _port, false); openedBySplash = true; } catch { }
+                                Thread.Sleep(700);
+                            }
+                            splash.SafeClose();
+                        });
+                    };
+                    splash.ShowDialog();
+                }
+            }
+
+            if (!serverReady)
             {
                 return false;
             }
@@ -214,11 +370,14 @@ namespace ModelDialDetectorApp
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += (s, e) => OpenWindow(false);
 
-            OpenWindow(false);
+            if (!openedBySplash)
+            {
+                OpenWindow(false);
+            }
             return true;
         }
 
-        private bool EnsureServerRunning()
+        private bool EnsureServerRunning(StartupSplashForm splash = null)
         {
             int savedPort = Program.ReadActivePort(_appRoot);
             if (Program.IsServerAlive(savedPort))
@@ -227,9 +386,12 @@ namespace ModelDialDetectorApp
                 return true;
             }
 
+            if (splash != null) splash.UpdateStatus("⏳ [1/3] 正在启动本地检测服务（内置运行环境）...", false);
+
             string nodeExe = Program.FindNodeExe(_appRoot);
             if (string.IsNullOrEmpty(nodeExe))
             {
+                if (splash != null) splash.SafeClose();
                 MessageBox.Show(
                     "未检测到运行环境（runtime\\node.exe 或系统 Node.js 22.5+）。\n请使用完整安装包/便携版，或安装 Node.js 22.5+ 后再运行本程序。",
                     "米塔检测",
@@ -301,13 +463,16 @@ namespace ModelDialDetectorApp
             _nodeProcess.BeginOutputReadLine();
             _nodeProcess.BeginErrorReadLine();
 
+            if (splash != null) splash.UpdateStatus("⏳ [2/3] 正在等待本地服务端口就绪...", false);
+
             for (int i = 0; i < 60; i++)
             {
-                Thread.Sleep(250);
+                Thread.Sleep(200);
                 if (_nodeProcess.HasExited)
                 {
                     string errText = "";
                     try { errText = File.ReadAllText(errPath); } catch { }
+                    if (splash != null) splash.SafeClose();
                     MessageBox.Show(
                         "本地指纹检测引擎启动失败：\n" + errText,
                         "米塔检测",
@@ -327,6 +492,7 @@ namespace ModelDialDetectorApp
                 }
             }
 
+            if (splash != null) splash.SafeClose();
             MessageBox.Show(
                 "本地指纹检测引擎启动超时，请查看 modeldial-detector\\data\\server-err.log",
                 "米塔检测",
