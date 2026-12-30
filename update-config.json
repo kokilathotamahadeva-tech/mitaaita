@@ -1,0 +1,7 @@
+{
+  "channel": "stable",
+  "manifestUrl": "",
+  "githubRepo": "kokilathotamahadeva-tech/mitaaita",
+  "autoCheckOnStartup": true,
+  "checkIntervalHours": 6
+}

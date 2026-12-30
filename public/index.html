@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ModelDial 降智检测助手</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact Desktop Header with Mode Tabs -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">MD</div>
+        <div class="brand-title">ModelDial 降智检测助手</div>
+      </div>
+
+      <nav class="top-tabs">
+        <button class="top-tab active" data-view="projects">📂 本地项目对话</button>
+        <button class="top-tab" data-view="auto">⚡ 一键自动检测</button>
+        <button class="top-tab" data-view="manual">📋 网页免Key</button>
+        <button class="top-tab" data-view="library">📚 90模型库与状态</button>
+      </nav>
+
+      <div class="topbar-status">
+        <span id="pill-engine" class="status-pill pill-neutral">指纹库加载中...</span>
+        <span id="pill-codex" class="status-pill pill-neutral">Codex...</span>
+        <button id="btn-open-db-modal" class="btn btn-ghost btn-sm" title="多厂商自动探测、本地 SQLite 建表与报表导出">🗄️ 建表/导出</button>
+        <button id="btn-open-update-modal" class="btn btn-ghost btn-sm" title="检查软件更新与配置更新源">v1.1.0</button>
+        <button id="btn-sync-bank" class="btn btn-ghost btn-sm" title="同步最新 90 模型指纹库">↻ 同步</button>
+        <button id="btn-theme" class="btn btn-ghost btn-sm" title="切换明暗主题">◐</button>
+      </div>
+    </header>
+
+    <!-- IN-APP NEW VERSION UPDATE NOTIFICATION BAR (Shown automatically when newer release found) -->
+    <div id="update-banner" class="update-banner hidden">
+      <div class="update-banner-left">
+        <span class="badge badge-ok" id="update-banner-ver">🆕 新版本</span>
+        <span id="update-banner-text">发现新版本可更新</span>
+      </div>
+      <div class="update-banner-actions">
+        <button id="btn-banner-upgrade" class="btn btn-primary btn-sm">🚀 查看更新并升级</button>
+        <button id="btn-banner-skip" class="btn btn-ghost btn-sm">暂不提醒</button>
+        <button id="btn-banner-close" class="icon-btn" title="暂时关闭">✕</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: CODEX-NATIVE DUAL-PANE PROJECT CONVERSATIONS -->
+    <section id="view-projects" class="view-pane active">
+      <!-- Left Native Codex-Style Sidebar -->
+      <aside class="codex-rail">
+        <div class="rail-header">
+          <div class="rail-title-row">
+            <div class="rail-brand">
+              <select id="vendor-switcher" class="vendor-select" title="切换 AI 客户端厂商（自动探测本机全部客户端）">
+                <option value="all">🌐 全部厂商</option>
+                <option value="codex" selected>Codex</option>
+                <option value="antigravity">Antigravity</option>
+              </select>
+              <span class="rail-count" id="badge-projects">0</span>
+            </div>
+            <div class="rail-icon-actions">
+              <button id="btn-demo-toggle" class="icon-btn" title="演示动效预览（不影响本地数据）">🎬</button>
+              <label class="icon-btn" title="导入检测 JSON">
+                📥
+                <input type="file" id="input-import-json" accept=".json" hidden />
+              </label>
+              <button id="btn-refresh-projects" class="icon-btn" title="重新扫描本地项目对话">↻</button>
+            </div>
+          </div>
+
+          <div class="rail-search-wrap">
+            <input type="search" id="project-search" placeholder="搜索项目标题、提示词或模型..." />
+          </div>
+
+          <div class="rail-filter-pills">
+            <button class="rail-pill active" data-rail-tab="all">全部</button>
+            <button class="rail-pill" data-rail-tab="downgraded">🔴 降智</button>
+            <button class="rail-pill" data-rail-tab="split">⚡ 换模</button>
+            <button class="rail-pill" data-rail-tab="ranking">📊 排行</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Native Project Title Tree -->
+        <div class="rail-scroll" id="codex-rail-list">
+          <div class="empty-state" style="padding:28px 12px;">
+            <div class="spinner"></div>
+            <div class="hint" style="margin-top:8px;">正在读取本地 Codex 项目标题...</div>
+          </div>
+        </div>
+
+        <div class="rail-footer">
+          <div class="rail-token-card" id="rail-token-card" title="点击查看每日 / 每周 Token 消耗趋势">
+            <div class="rail-token-cell">
+              <span class="rail-token-lbl">今日</span>
+              <strong class="rail-token-val" id="rail-tok-today">-</strong>
+            </div>
+            <div class="rail-token-cell">
+              <span class="rail-token-lbl">本周</span>
+              <strong class="rail-token-val" id="rail-tok-week">-</strong>
+            </div>
+            <div class="rail-token-cell">
+              <span class="rail-token-lbl">总 Token</span>
+              <strong class="rail-token-val primary" id="rail-tok-total">-</strong>
+            </div>
+          </div>
+          <details class="rail-dir-details">
+            <summary>自定义扫描路径 · <span id="stat-split-summary">0 换模</span></summary>
+            <input type="text" id="codex-custom-dir" placeholder="默认 ~/.codex/sessions" style="margin-top:6px;font-size:12px;" />
+          </details>
+        </div>
+      </aside>
+
+      <!-- Right Main Stage: Selected Project Call Record + Timeline + Prompt Excerpts + Animated Charts -->
+      <main class="codex-stage" id="project-stage">
+        <div id="demo-banner" class="demo-banner hidden">
+          <span>🎬 当前为<strong>「演示预览模式」</strong>（模拟 Codex 原生标题与中途换模拆分子项，未改动真实记录）。</span>
+          <button id="btn-exit-demo" class="btn btn-ghost btn-sm">退出并查看我的真实本地项目</button>
+        </div>
+
+        <!-- Sub-view A: Streamlined Ranking Overview (KPIs + Clean Grade Morph + Sortable Table) -->
+        <div id="stage-overview" class="hidden">
+          <div class="stage-head">
+            <div>
+              <h1 id="overview-heading">全部本地项目 · 智力健康分排行</h1>
+              <div class="stage-sub" id="overview-sub-meta">100 分为满血未降智，降智才扣分；点击下方任意项目直接查看单次对话时间轴与降智赛跑。</div>
+            </div>
+          </div>
+          <div class="overview-top-grid">
+            <div class="kpi-grid-4" id="overview-kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0;"></div>
+            <div class="card viz-card">
+              <div class="card-header" style="margin-bottom:6px;">
+                <div>
+                  <h2>🔄 项目健康等级分布</h2>
+                  <div class="viz-card-sub">一键切换圆环占比与柱状对比</div>
+                </div>
+              </div>
+              <div id="portfolio-morph-host"></div>
+            </div>
+          </div>
+          <div class="card" id="overview-token-card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div>
+                <h2>🪙 Token 消耗统计（总计 / 每日 / 每周）</h2>
+                <div class="viz-card-sub" id="token-card-sub">统计当前视角下的总 Token 消耗及按日 / 按周变化趋势</div>
+              </div>
+              <div class="viz-dim-switch">
+                <button class="viz-mini-btn active" data-token-period="daily">📅 每日 (近14天)</button>
+                <button class="viz-mini-btn" data-token-period="weekly">📆 每周 (近8周)</button>
+              </div>
+            </div>
+            <div class="token-kpi-grid" id="token-kpi-grid"></div>
+            <div class="token-chart-wrap" id="token-trend-host"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>📋 全部项目智力健康分一览表</h2>
+                <div class="viz-card-sub" id="overview-rank-sub">当前按分数从低到高排列（降智优先 · 100 分为满血未降智）</div>
+              </div>
+              <div class="viz-dim-switch">
+                <button class="viz-mini-btn active" data-overview-sort="asc">⬆ 从低到高</button>
+                <button class="viz-mini-btn" data-overview-sort="desc">⬇ 从高到低</button>
+              </div>
+            </div>
+            <div id="overview-project-cards" class="overview-rank-list"></div>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Dedicated Downgrade Diagnosis Hub (🔴 降智) -->
+        <div id="stage-downgrade-hub" class="hidden"></div>
+
+        <!-- Sub-view C: Dedicated Mid-Session Model Switch Hub (⚡ 换模) -->
+        <div id="stage-switch-hub" class="hidden"></div>
+
+        <!-- Sub-view D: Selected Single Project Record -->
+        <div id="stage-project-detail">
+          <div class="empty-state" style="padding:80px 20px;">
+            <div class="empty-icon">👈</div>
+            <div class="empty-title">请从左侧选择一个本地项目标题</div>
+            <div class="empty-sub">选中后，这里会呈现该项目的总体智力评分、每次提示词降智比例表，以及按对话时间顺序自动播放一次的降智程度赛跑。</div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- VIEW 2: ONE-CLICK AUTOMATED DETECTION -->
+    <section id="view-auto" class="view-scroll">
+      <div class="view-container">
+        <div class="view-header">
+          <div>
+            <h1>一键全自动降智检测</h1>
+            <p class="view-desc">自动开启多轮隔离对话发送多语言指纹探针，检测完成后自动归档到左侧「🔬 指纹检测记录」并生成时间轴与指纹赛跑图。</p>
+          </div>
+          <div class="mode-switch">
+            <button class="seg-btn active" data-auto-source="codex">⚡ Codex 本机全自动（免 Key）</button>
+            <button class="seg-btn" data-auto-source="api">🔌 API / 中转站全自动</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card config-card">
+            <div id="panel-source-codex">
+              <div class="codex-banner" id="codex-env-banner">正在检测本机 Codex CLI 环境...</div>
+              <div class="form-row">
+                <label>项目检测名称 <span class="hint">（选填）</span></label>
+                <input type="text" id="codex-label" placeholder="例如：晚高峰 Codex 例行降智检查" />
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label>待测模型 ID <span class="hint">（留空沿用默认）</span></label>
+                  <input type="text" id="codex-model" list="model-datalist" placeholder="例如：gpt-5.4 / gpt-6.3-astra" />
+                </div>
+                <div class="form-row">
+                  <label>对照参考模型</label>
+                  <select id="codex-ref"></select>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label>思考/推理强度 (--effort)</label>
+                  <select id="codex-effort">
+                    <option value="default">跟随 Codex 默认设置</option>
+                    <option value="low">low（低）</option>
+                    <option value="medium">medium（中）</option>
+                    <option value="high">high（高）</option>
+                    <option value="xhigh">xhigh（极高）</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label>检测深度与防掺假模式</label>
+                  <select id="codex-mode">
+                    <option value="precision" selected>精准核验（3 轮 · 开启 WASM 校准概率）</option>
+                    <option value="standard">标准快检（2 轮 · 速度快）</option>
+                    <option value="two_batch">连测两批（6 轮 · 查随机掺假）</option>
+                    <option value="long_context">长输入测指纹（3 轮长对话）</option>
+                    <option value="short_vs_long">短 vs 长双批对比（6 轮 · 查聊长偷换）</option>
+                  </select>
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="codex-ability" />
+                <span>附带「能力快检」（逻辑排程 CSP + 轻量鹈鹕几何约束，本地规则判分）</span>
+              </label>
+              <div class="action-bar">
+                <button id="btn-start-codex" class="btn btn-primary btn-lg">🚀 一键开始 Codex 全自动检测</button>
+                <button id="btn-cancel-codex" class="btn btn-danger hidden">⏹ 停止当前检测</button>
+              </div>
+            </div>
+
+            <div id="panel-source-api" class="hidden">
+              <div class="preset-bar">
+                <span class="preset-label">常用配置预设：</span>
+                <select id="api-profile-select"><option value="">-- 选择已保存的配置 --</option></select>
+                <button id="btn-save-profile" class="btn btn-ghost btn-sm">💾 保存</button>
+                <button id="btn-delete-profile" class="btn btn-ghost btn-sm">🗑 删除</button>
+              </div>
+              <div class="provider-chips">
+                <button class="chip active" data-provider="custom" data-url="">自定义 / 中转站</button>
+                <button class="chip" data-provider="openai" data-url="https://api.openai.com/v1">OpenAI</button>
+                <button class="chip" data-provider="anthropic" data-url="https://api.anthropic.com/v1">Anthropic</button>
+                <button class="chip" data-provider="deepseek" data-url="https://api.deepseek.com/v1">DeepSeek</button>
+                <button class="chip" data-provider="xai" data-url="https://api.x.ai/v1">xAI (Grok)</button>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label>API 接口地址 (Base URL)</label>
+                  <input type="text" id="api-url" placeholder="https://api.example.com/v1" />
+                </div>
+                <div class="form-row">
+                  <label>API Key <span class="hint">（仅直连目标接口）</span></label>
+                  <input type="password" id="api-key" placeholder="sk-..." />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label>待测模型 ID <button id="btn-fetch-models" class="inline-link-btn" type="button">↻ 拉取列表</button></label>
+                  <input type="text" id="api-model" list="api-model-datalist" placeholder="填入或拉取模型 ID" />
+                  <datalist id="api-model-datalist"></datalist>
+                </div>
+                <div class="form-row">
+                  <label>对照参考模型</label>
+                  <select id="api-ref"></select>
+                </div>
+              </div>
+              <div class="form-grid-3">
+                <div class="form-row">
+                  <label>接口协议</label>
+                  <select id="api-protocol">
+                    <option value="auto">自动识别</option>
+                    <option value="openai-chat">OpenAI Chat</option>
+                    <option value="openai-responses">OpenAI Responses</option>
+                    <option value="anthropic">Claude Messages</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label>思考强度</label>
+                  <select id="api-effort">
+                    <option value="auto">自动（优先关闭思考）</option>
+                    <option value="default">跟随服务默认</option>
+                    <option value="none">关闭思考</option>
+                    <option value="low">低</option>
+                    <option value="medium">中</option>
+                    <option value="high">高</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label>检测深度模式</label>
+                  <select id="api-mode">
+                    <option value="precision" selected>精准核验（3 轮 · 校准概率）</option>
+                    <option value="standard">标准检测（2 轮）</option>
+                    <option value="two_batch">连测两批（6 轮 · 查随机掺假）</option>
+                    <option value="long_context">长输入测指纹（3 轮）</option>
+                    <option value="short_vs_long">短 vs 长对比（6 轮）</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <label>项目检测名称</label>
+                <input type="text" id="api-label" placeholder="例如：某中转站 Claude Opus 晚间抽检" />
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="api-ability" />
+                <span>附带「能力快检」（逻辑排程 + 轻量鹈鹕）</span>
+              </label>
+              <div class="action-bar">
+                <button id="btn-start-api" class="btn btn-primary btn-lg">🚀 一键开始 API 全自动检测</button>
+                <button id="btn-cancel-api" class="btn btn-danger hidden">⏹ 停止当前检测</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card live-card">
+            <div class="card-header">
+              <h2>实时检测进度</h2>
+              <span id="live-run-badge" class="badge badge-neutral">等待启动</span>
+            </div>
+            <div id="live-empty" class="empty-state">
+              <div class="empty-icon">🚀</div>
+              <div class="empty-title">点击左侧一键开始自动降智检测</div>
+              <div class="empty-sub">完成后自动归档为「本地项目对话」中的一条记录，支持查看时间轴与多轮指纹赛跑。</div>
+            </div>
+            <div id="live-verdict-box" class="hidden"></div>
+            <div id="live-dialogs-list" class="live-dialogs-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: WEB / IDE CLIPBOARD ASSISTANT -->
+    <section id="view-manual" class="view-scroll">
+      <div class="view-container">
+        <div class="view-header">
+          <div>
+            <h1>网页 / IDE 免 API Key 剪贴板助手</h1>
+            <p class="view-desc">复制探针发给网页版或 IDE 新对话框，再点击「一键读取剪贴板」即可完成本地 WASM 指纹分析并加入时间轴。</p>
+          </div>
+          <button id="btn-regen-probes" class="btn btn-ghost btn-sm">🎲 换一组随机探针</button>
+        </div>
+        <div class="card">
+          <div class="form-grid-3">
+            <div class="form-row"><label>对照参考模型</label><select id="manual-ref"></select></div>
+            <div class="form-row"><label>项目 / 渠道备注</label><input type="text" id="manual-claimed" placeholder="例如：ChatGPT Plus / Codex IDE" /></div>
+            <div class="form-row">
+              <label>探针语言偏好</label>
+              <select id="manual-lang">
+                <option value="auto">自动多语言混排（推荐）</option>
+                <option value="zh">全部中文</option>
+                <option value="en">全部 English</option>
+              </select>
+            </div>
+          </div>
+          <div class="quick-pick-bar">
+            <span>常测快选：</span>
+            <button class="chip" data-quick-ref="gpt-6.3-astra">GPT-6.3 Astra</button>
+            <button class="chip" data-quick-ref="gpt-6.2-sol">GPT-6.2 Sol</button>
+            <button class="chip" data-quick-ref="gpt-5.4">GPT-5.4</button>
+            <button class="chip" data-quick-ref="claude-opus-5.6">Claude Opus 5.6</button>
+            <button class="chip" data-quick-ref="claude-sonnet-5.6">Claude Sonnet 5.6</button>
+            <button class="chip" data-quick-ref="deepseek-v4.1-flash">DeepSeek V4.1</button>
+            <button class="chip" data-quick-ref="gemini-4-neon">Gemini 4 Neon</button>
+          </div>
+          <div id="manual-probes-container" class="manual-probes-grid"></div>
+          <label class="checkbox-row"><input type="checkbox" id="manual-include-ability" /><span>展开可选「能力快检」（逻辑排程 + 轻量鹈鹕）</span></label>
+          <div id="manual-ability-container" class="manual-probes-grid hidden"></div>
+          <div class="action-bar"><button id="btn-run-manual" class="btn btn-primary btn-lg">🔍 开始分析并生成项目时间轴</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: 90-MODEL LIBRARY & LIVE STATUS -->
+    <section id="view-library" class="view-scroll">
+      <div class="view-container">
+        <div class="view-header">
+          <div>
+            <h1>90 模型指纹库与 ModelDial 全网状态</h1>
+            <p class="view-desc">离线内置 17 个模型家族、90 个型号指纹覆盖，以及 ModelDial 实时全网降智监测摘要。</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-refresh-live-status" class="btn btn-ghost btn-sm">↻ 刷新全网状态</button>
+            <button id="btn-sync-bank-2" class="btn btn-primary btn-sm">⬇ 同步最新指纹库</button>
+          </div>
+        </div>
+        <div id="live-status-cards" class="status-cards-grid"></div>
+        <div class="card">
+          <div class="card-header">
+            <h2>指纹库覆盖型号（<span id="lib-count">0</span>）</h2>
+            <input type="search" id="lib-search" placeholder="筛选型号或家族..." style="width: 260px;" />
+          </div>
+          <div id="lib-families-grid" class="families-grid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- DB TABLE BUILD & EXPORT MODAL -->
+  <div id="db-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;font-size:17px;">🗄️ 多厂商自动探测 · 本地建表与导出中心</h2>
+          <div class="hint" id="db-modal-path" style="margin-top:2px;">本地统一 SQLite 索引库（增量秒级同步）</div>
+        </div>
+        <button id="btn-close-db-modal" class="icon-btn" title="关闭">✕</button>
+      </div>
+      <div id="db-modal-body" class="modal-body">
+        <div class="empty-state"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOFTWARE UPDATE & RELEASE CENTER MODAL -->
+  <div id="update-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="width:min(680px, 100%);">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;font-size:17px;">⬆️ 软件更新与版本管理</h2>
+          <div class="hint" id="update-modal-sub" style="margin-top:2px;">支持自动检测新版本、一键热更新（完整保留本地数据）</div>
+        </div>
+        <button id="btn-close-update-modal" class="icon-btn" title="关闭">✕</button>
+      </div>
+      <div id="update-modal-body" class="modal-body">
+        <div class="empty-state"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="model-datalist"></datalist>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# User local databases, history, API keys, logs & Edge profiles (NEVER commit!)
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.log
+
+# Compiled binaries, runtime & distribution artifacts (uploaded via GitHub Releases)
+runtime/
+dist/
+release/
+*.exe
+*.zip
+*.msi
+launcher/app.ico
+installer/*.exe
+installer/*.zip
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
+.env
+.env.*

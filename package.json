@@ -1,0 +1,17 @@
+{
+    "name":  "modeldial-detector-desktop",
+    "version":  "1.1.0",
+    "description":  "ModelDial 降智检测本地桌面助手 — 支持多厂商自动探测建表、Token消耗统计、Codex/API一键检测与自动更新",
+    "type":  "module",
+    "private":  true,
+    "scripts":  {
+                    "start":  "node src/server.mjs",
+                    "sync-bank":  "node scripts/sync-bank.mjs",
+                    "test:engine":  "node scripts/test-engine.mjs",
+                    "test:e2e":  "node scripts/verify-e2e.mjs",
+                    "test:mv":  "node scripts/verify-multivendor.mjs"
+                },
+    "engines":  {
+                    "node":  "\u003e=22.5.0"
+                }
+}
