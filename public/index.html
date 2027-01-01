@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>米塔检测 · 内测版</title>
+  <title>米塔检测 · 正式版</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="/app-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -12,11 +13,11 @@
     <div class="startup-card">
       <div class="startup-head">
         <div class="startup-brand-wrap">
-          <div class="startup-logo-pulse">米塔</div>
+          <img class="startup-logo-pulse" src="/app-icon.png" alt="" />
           <div>
             <div class="startup-title-row">
               <span class="startup-title">米塔检测正在初始化</span>
-              <span class="beta-tag">内测版</span>
+              <span class="release-tag">正式版</span>
             </div>
             <div class="startup-sub">本地多厂商 AI 降智检测与 90 模型离线指纹实测</div>
           </div>
@@ -88,9 +89,9 @@
     <!-- Top Compact Desktop Header with Mode Tabs -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo">米塔</div>
+        <img class="brand-logo" src="/app-icon.png" alt="" />
         <div class="brand-title">米塔检测</div>
-        <span class="beta-tag">内测版</span>
+        <span class="release-tag">正式版</span>
       </div>
 
       <nav class="top-tabs">
@@ -104,7 +105,7 @@
         <span id="pill-engine" class="status-pill pill-neutral">指纹库加载中...</span>
         <span id="pill-codex" class="status-pill pill-neutral">Codex...</span>
         <button id="btn-open-db-modal" class="btn btn-ghost btn-sm" title="多厂商自动探测、本地 SQLite 建表与报表导出">🗄️ 建表/导出</button>
-        <span id="app-version-pill" class="status-pill pill-neutral" title="当前内测版本号">v1.2.0-beta.1</span>
+        <span id="app-version-pill" class="status-pill pill-neutral" title="当前版本号">v1.2.0</span>
         <button id="btn-theme" class="btn btn-ghost btn-sm" title="切换明暗主题">◐</button>
       </div>
     </header>
@@ -518,7 +519,7 @@
       <div class="welcome-hero">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="welcome-ver-chip" id="welcome-badge">米塔检测 · 内测公告</span>
+            <span class="welcome-ver-chip" id="welcome-badge">米塔检测 · 正式版公告</span>
             <span id="welcome-updated-at" style="font-size:11.5px;opacity:0.82;"></span>
             <span id="welcome-privacy-tag" style="font-size:12px;opacity:0.88;">所有本地对话与分析均在本机离线完成 · 隐私零上传</span>
           </div>

@@ -23,23 +23,23 @@ export function getAppVersion() {
   if (_cachedVersion) return _cachedVersion;
   try {
     const pkg = JSON.parse(fsSync.readFileSync(PKG_PATH, 'utf8'));
-    _cachedVersion = String(pkg.version || '1.2.0-beta.1').trim();
+    _cachedVersion = String(pkg.version || '1.2.0').trim();
   } catch {
-    _cachedVersion = '1.2.0-beta.1';
+    _cachedVersion = '1.2.0';
   }
   return _cachedVersion;
 }
 
 const FALLBACK_ANNOUNCEMENT = {
   id: 'builtin-default',
-  updatedAt: '2026-12-30',
-  badge: '米塔检测 · 内测公告',
+  updatedAt: '2027-01-01',
+  badge: '米塔检测 · 正式版公告',
   privacyTag: '所有本地对话与分析均在本机离线完成 · 隐私零上传',
   title: '👋 欢迎使用「米塔检测」',
   subtitle: '一站式本地 AI 降智诊断、多厂商对话分析与 90 模型离线 WASM 指纹实测工具',
   notice: {
     type: 'info',
-    text: '当前为公开内测版，本公告支持远程实时更新。欢迎访问下方米塔对比站查看主流模型横向对比！'
+    text: '当前为正式版，本公告支持远程实时更新。欢迎访问下方米塔对比站查看主流模型横向对比！'
   },
   blocks: [
     {
@@ -291,6 +291,7 @@ export async function getAnnouncement({ forceRefresh = false } = {}) {
         ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}t=${now}`
         : baseUrl;
       const data = await fetchJsonWithCap(fetchUrl);
+      if (data.id === '2026-12-30-beta1') continue;
       await writeDiskCache(data);
       const wrapped = {
         source: 'remote',
@@ -306,7 +307,7 @@ export async function getAnnouncement({ forceRefresh = false } = {}) {
   }
 
   const cached = await readDiskCache();
-  if (cached) {
+  if (cached && cached.id !== '2026-12-30-beta1') {
     const wrapped = {
       source: 'cache',
       fetchedAt: new Date(now).toISOString(),

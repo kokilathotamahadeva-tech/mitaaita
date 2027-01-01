@@ -150,7 +150,11 @@ def collect_app_files() -> list[tuple[str, bytes, int]]:
         if not base.is_dir():
             continue
         for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = sorted(d for d in dirnames if d not in ("data", ".git", "node_modules", "__pycache__"))
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in (".git", "node_modules", "__pycache__")
+                and (d != "data" or Path(dirpath) == ROOT / "engine" / "fingerprint-v1")
+            )
             for fn in sorted(filenames):
                 if fn.endswith((".ps1", ".exe", ".ico")):
                     continue
@@ -379,12 +383,12 @@ open "$DEST"
 
 def make_macos_readme(version: str, arch: str) -> bytes:
     arch_label = "Apple Silicon (M1/M2/M3/M4)" if arch == "arm64" else "Intel x64"
-    text = f"""米塔检测 (Mita Detector) v{version} - macOS {arch_label} 内测版
+    text = f"""米塔检测 (Mita Detector) v{version} - macOS {arch_label} 正式版
 官方 AI 模型对比站: https://compare.mitaaita.com/
 GitHub 仓库: https://github.com/{DEFAULT_REPO}
 
 【安装与启动方式】
-1. 推荐方式：双击本目录下的「安装到应用程序.command」，脚本会自动把「米塔检测.app」复制到 /Applications、自动解除内测版未签名隔离属性并直接启动。
+1. 推荐方式：双击本目录下的「安装到应用程序.command」，脚本会自动把「米塔检测.app」复制到 /Applications、解除未签名应用的隔离属性并直接启动。
 2. 手动方式：将「米塔检测.app」拖入「应用程序 (Applications)」文件夹；若首次双击提示“无法验证开发者”，右键「米塔检测.app」选择「打开」，或在终端运行：
    xattr -dr com.apple.quarantine /Applications/米塔检测.app
 
@@ -644,7 +648,7 @@ StartupNotify=true
 
 
 def make_linux_readme(version: str, arch: str) -> bytes:
-    text = f"""米塔检测 (Mita Detector) v{version} - Linux ({arch}) 内测版
+    text = f"""米塔检测 (Mita Detector) v{version} - Linux ({arch}) 正式版
 官方 AI 模型对比站: https://compare.mitaaita.com/
 GitHub 仓库: https://github.com/{DEFAULT_REPO}
 
@@ -890,7 +894,7 @@ def update_release_manifests(version: str, repo: str, out_dir: Path):
 
 def main():
     ap = argparse.ArgumentParser(description="Build macOS & Linux release packages for 米塔检测")
-    ap.add_argument("--version", default="1.2.0-beta.1")
+    ap.add_argument("--version", default="1.2.0")
     ap.add_argument("--node-version", default=DEFAULT_NODE_VERSION)
     ap.add_argument("--repo", default=DEFAULT_REPO)
     ap.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR))

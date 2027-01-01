@@ -10,7 +10,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppRoot = Split-Path -Parent $ScriptDir
 $OutDir = Split-Path -Parent $AppRoot
-$BundleName = '米塔检测_内测便携版'
+$BundleName = '米塔检测_便携版'
 $BundleDir = Join-Path $OutDir $BundleName
 $BundleAppDir = Join-Path $BundleDir 'modeldial-detector'
 $ReleaseDir = Join-Path $OutDir 'release'
@@ -22,7 +22,7 @@ $PkgPath = Join-Path $AppRoot 'package.json'
 $PkgJson = Get-Content -LiteralPath $PkgPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if ([string]::IsNullOrWhiteSpace($Version)) {
   $Version = [string]$PkgJson.version
-} else {
+} elseif ($Version -ne $PkgJson.version) {
   $PkgJson.version = $Version
   [System.IO.File]::WriteAllText($PkgPath, ($PkgJson | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))
 }
@@ -62,7 +62,7 @@ New-Item -ItemType Directory -Path $RuntimeDst -Force | Out-Null
 Copy-Item -LiteralPath $NodeExeSrc -Destination (Join-Path $RuntimeDst 'node.exe')
 
 $ReadmeText = @"
-米塔检测 v$Version（内测版）· 新电脑零依赖便携版
+米塔检测 v$Version（正式版）· 新电脑零依赖便携版
 ========================================================
 官方模型对比站：https://compare.mitaaita.com/
 

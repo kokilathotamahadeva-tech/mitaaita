@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="kokilathotamahadeva-tech/mitaaita"
-VERSION="${MITA_VERSION:-1.2.0-beta.1}"
+VERSION="${MITA_VERSION:-1.2.0}"
 
 OS="$(uname -s)"
 if [ "$OS" != "Linux" ]; then

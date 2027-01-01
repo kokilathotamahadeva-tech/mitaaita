@@ -1,7 +1,7 @@
 {
     "name":  "mita-detector-desktop",
-    "version":  "1.2.0-beta.1",
-    "description":  "米塔检测（内测版）— 本地 AI 降智检测、多厂商 SQLite 自动建表、Token 消耗统计与 90 模型离线 WASM 指纹实测桌面应用",
+    "version":  "1.2.0",
+    "description":  "米塔检测（正式版）— 本地 AI 降智检测、多厂商 SQLite 自动建表、Token 消耗统计与 90 模型离线 WASM 指纹实测桌面应用",
     "type":  "module",
     "private":  true,
     "scripts":  {

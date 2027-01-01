@@ -1,3 +1,5 @@
 *.sh text eol=lf
 *.command text eol=lf
 *.desktop text eol=lf
+engine/fingerprint-v1/** text eol=lf
+engine/fingerprint-v1/**/*.bin binary

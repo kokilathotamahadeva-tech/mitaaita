@@ -2,11 +2,11 @@
 ; User-space install (PrivilegesRequired=lowest), standard non-solid LZMA2 for clean AV compatibility.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.0-beta.1"
+  #define MyAppVersion "1.2.0"
 #endif
 
 #ifndef SourceBundleDir
-  #define SourceBundleDir "..\..\米塔检测_内测便携版"
+  #define SourceBundleDir "..\..\米塔检测_便携版"
 #endif
 
 #ifndef OutputReleaseDir
@@ -22,7 +22,7 @@
 AppId={{8D4F6C21-5B90-4A3E-9A1D-2E7B8C41F902}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} v{#MyAppVersion}（内测版）
+AppVerName={#MyAppName} v{#MyAppVersion}（正式版）
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL=https://github.com/kokilathotamahadeva-tech/mitaaita
@@ -36,7 +36,7 @@ OutputDir={#OutputReleaseDir}
 OutputBaseFilename=Mita-Detector-Setup-v{#MyAppVersion}
 SetupIconFile=..\launcher\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
-UninstallDisplayName={#MyAppName} (v{#MyAppVersion} 内测版)
+UninstallDisplayName={#MyAppName} (v{#MyAppVersion} 正式版)
 Compression=lzma2/normal
 SolidCompression=no
 WizardStyle=modern
@@ -57,9 +57,9 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 
 [Messages]
 SetupAppTitle=米塔检测 安装向导
-SetupWindowTitle=米塔检测 v{#MyAppVersion}（内测版）安装向导
+SetupWindowTitle=米塔检测 v{#MyAppVersion}（正式版）安装向导
 WelcomeLabel1=欢迎安装「米塔检测」
-WelcomeLabel2=本向导将在您的电脑上安装「米塔检测」v{#MyAppVersion}（内测版）。%n%n• 本地多厂商 AI 降智检测与 90 模型离线指纹实测%n• 所有对话扫描与 SQLite 分析均在本地完成，隐私零上传%n• 官方模型对比站：https://compare.mitaaita.com/%n%n覆盖升级时将完整保留您的本地历史数据（data 目录）。
+WelcomeLabel2=本向导将在您的电脑上安装「米塔检测」v{#MyAppVersion}（正式版）。%n%n• 本地多厂商 AI 降智检测与 90 模型离线指纹实测%n• 所有对话扫描与 SQLite 分析均在本地完成，隐私零上传%n• 官方模型对比站：https://compare.mitaaita.com/%n%n覆盖升级时将完整保留您的本地历史数据（data 目录）。
 FinishedHeadingLabel=「米塔检测」安装完成
 FinishedLabel=「米塔检测」已成功安装到您的电脑。双击桌面图标即可随时启动。
 

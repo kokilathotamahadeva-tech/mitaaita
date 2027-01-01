@@ -1,7 +1,7 @@
 /* ModelDial Detector Desktop — Codex-Native Dual-Pane UI + Timeline + Prompt Key Excerpts */
 
 const state = {
-  appVersion: '1.2.0-beta.1',
+  appVersion: '1.2.0',
   updateState: null,
   catalog: null,
   codex: null,
@@ -393,7 +393,7 @@ async function waitForStartupReadyAndBootstrap() {
 async function bootstrap() {
   try {
     const data = await api('/api/bootstrap');
-    state.appVersion = data.appVersion || '1.2.0-beta.1';
+    state.appVersion = data.appVersion || state.appVersion;
     state.catalog = data.catalog;
     state.codex = data.codex;
     state.profiles = data.profiles || [];
@@ -2233,7 +2233,7 @@ function renderAnnouncement(payload) {
     if ($('#billboard-desc')) $('#billboard-desc').textContent = d.billboard.desc || '';
   }
 
-  if ($('#welcome-badge')) $('#welcome-badge').textContent = d.badge || `v${state.appVersion || '1.2.0-beta.1'} 内测公告`;
+  if ($('#welcome-badge')) $('#welcome-badge').textContent = d.badge || `v${state.appVersion} 正式版公告`;
   if ($('#welcome-updated-at')) $('#welcome-updated-at').textContent = d.updatedAt ? `更新于 ${d.updatedAt}` : '';
   if ($('#welcome-privacy-tag')) $('#welcome-privacy-tag').textContent = d.privacyTag || '';
   if ($('#welcome-title')) $('#welcome-title').textContent = d.title || '👋 欢迎使用「米塔检测」';

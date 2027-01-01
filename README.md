@@ -8,10 +8,10 @@
 
 *Cross-Platform Local AI Downgrade Detector, Multi-Vendor Conversation Analyzer, Token Tracker & 90-Model Offline WASM Fingerprint Tester for Windows, macOS, and Linux*
 
-[![Latest Beta Release](https://img.shields.io/badge/版本-v1.2.0--beta.1%20全平台内测版-2563eb?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest)
-[![Windows](https://img.shields.io/badge/Windows-Inno%20Setup%20安装包%20(35.7MB)-16a34a?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe)
-[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2F%20Intel-0f172a?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz)
-[![Linux](https://img.shields.io/badge/Linux-.deb%20%2F%20.tar.gz-d97706?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.deb)
+[![Latest Release](https://img.shields.io/badge/版本-v1.2.0%20全平台正式版-2563eb?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-Inno%20Setup%20安装包-16a34a?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Setup-v1.2.0.exe)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2F%20Intel-0f172a?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-macOS-arm64-v1.2.0.tar.gz)
+[![Linux](https://img.shields.io/badge/Linux-.deb%20%2F%20.tar.gz-d97706?style=for-the-badge)](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-x64-v1.2.0.deb)
 [![Official Site](https://img.shields.io/badge/官方模型对比站-compare.mitaaita.com-7c3aed?style=for-the-badge)](https://compare.mitaaita.com/)
 
 </div>
@@ -23,16 +23,16 @@
 > 🔗 **官方 AI 模型对比站**：[https://compare.mitaaita.com/](https://compare.mitaaita.com/)  
 > 🚀 **Releases 发行页（始终指向最新版）**：[https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/latest)
 
-| 平台 | 架构 / 适用系统 | 安装包类型 | 大小 | 一键直链下载 |
-| :--- | :--- | :--- | :---: | :---: |
-| **Windows** | Windows 10 / 11 (x64) | 标准 Inno Setup 简体中文安装包（推荐，免管理员） | 35.72 MB | [**⬇️ 下载 Setup.exe**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe) |
-| **Windows** | Windows 10 / 11 (x64) | 免安装便携压缩包 | 45.71 MB | [**📦 下载 Portable.zip**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Portable-v1.2.0-beta.1.zip) |
-| **macOS** | Apple Silicon (M1 / M2 / M3 / M4) | `米塔检测.app` + 一键安装脚本 | 35.73 MB | [**🍎 下载 macOS ARM64**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz) |
-| **macOS** | Intel Mac (x64) | `米塔检测.app` + 一键安装脚本 | 36.98 MB | [**🍎 下载 macOS Intel**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz) |
-| **Linux** | Ubuntu / Debian / Mint (x64 / amd64) | 标准 `.deb` 安装包 | 42.31 MB | [**🐧 下载 Linux x64 .deb**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.deb) |
-| **Linux** | 全发行版通用 (x64：Arch / Fedora / CentOS 等) | 免 root 便携压缩包 | 42.31 MB | [**📦 下载 Linux x64 .tar.gz**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz) |
-| **Linux** | Ubuntu / Debian / 树莓派 (ARM64) | 标准 `.deb` 安装包 | 42.09 MB | [**🐧 下载 Linux ARM64 .deb**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb) |
-| **Linux** | 全发行版通用 (ARM64) | 免 root 便携压缩包 | 42.09 MB | [**📦 下载 Linux ARM64 .tar.gz**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz) |
+| 平台 | 架构 / 适用系统 | 安装包类型 | 一键直链下载 |
+| :--- | :--- | :--- | :---: |
+| **Windows** | Windows 10 / 11 (x64) | 标准 Inno Setup 简体中文安装包（推荐，免管理员） | [**⬇️ 下载 Setup.exe**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Setup-v1.2.0.exe) |
+| **Windows** | Windows 10 / 11 (x64) | 免安装便携压缩包 | [**📦 下载 Portable.zip**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Portable-v1.2.0.zip) |
+| **macOS** | Apple Silicon (M1 / M2 / M3 / M4) | `米塔检测.app` + 一键安装脚本 | [**🍎 下载 macOS ARM64**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-macOS-arm64-v1.2.0.tar.gz) |
+| **macOS** | Intel Mac (x64) | `米塔检测.app` + 一键安装脚本 | [**🍎 下载 macOS Intel**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-macOS-x64-v1.2.0.tar.gz) |
+| **Linux** | Ubuntu / Debian / Mint (x64 / amd64) | 标准 `.deb` 安装包 | [**🐧 下载 Linux x64 .deb**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-x64-v1.2.0.deb) |
+| **Linux** | 全发行版通用 (x64：Arch / Fedora / CentOS 等) | 免 root 便携压缩包 | [**📦 下载 Linux x64 .tar.gz**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-x64-v1.2.0.tar.gz) |
+| **Linux** | Ubuntu / Debian / 树莓派 (ARM64) | 标准 `.deb` 安装包 | [**🐧 下载 Linux ARM64 .deb**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-arm64-v1.2.0.deb) |
+| **Linux** | 全发行版通用 (ARM64) | 免 root 便携压缩包 | [**📦 下载 Linux ARM64 .tar.gz**](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-arm64-v1.2.0.tar.gz) |
 
 ---
 
@@ -40,7 +40,7 @@
 
 #### Windows (PowerShell)
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe" -OutFile "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"; Start-Process "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0-beta.1.exe"
+Invoke-WebRequest -Uri "https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Setup-v1.2.0.exe" -OutFile "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0.exe"; Start-Process "$env:USERPROFILE\Downloads\Mita-Detector-Setup-v1.2.0.exe"
 ```
 
 #### macOS (终端 · 自动识别 Apple Silicon / Intel，自动安装至 `/Applications` 并启动)
@@ -53,22 +53,13 @@ curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/m
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kokilathotamahadeva-tech/mitaaita/main/scripts/install-linux.sh | bash
 ```
-> Ubuntu / Debian 也可下载 `.deb` 后执行 `sudo apt install ./Mita-Detector-Linux-x64-v1.2.0-beta.1.deb`，装完后运行 `mita-detector` 或从应用菜单点「米塔检测」启动（无图形环境支持 `mita-detector --no-browser`，停止服务运行 `mita-detector --stop`）。
+> Ubuntu / Debian 也可下载 `.deb` 后执行 `sudo apt install ./Mita-Detector-Linux-x64-v1.2.0.deb`，装完后运行 `mita-detector` 或从应用菜单点「米塔检测」启动（无图形环境支持 `mita-detector --no-browser`，停止服务运行 `mita-detector --stop`）。
 
 ---
 
-### 🔒 全平台 SHA-256 校验值（`v1.2.0-beta.1`）
+### 🔒 全平台 SHA-256 校验值（`v1.2.0`）
 
-```text
-8ad49a2c6c88e12b2a3d85e5fdcf686c77bd53d9c5dbd477770b52095fc9ce76  Mita-Detector-Setup-v1.2.0-beta.1.exe
-5effec939ca18c3c3f08ab41a708de0eba0de726b9b363e20cd58cf9227b1a08  Mita-Detector-Portable-v1.2.0-beta.1.zip
-1e6b80a449ad0008d6feb576de2b28f00801808ffa0b37ec9bfd9d7450dc34b3  Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
-8d2d54a50d4da24ffcde22542cd288f568866f1d711ac6cc1b7ebdfea3219c04  Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
-fd54be37ea4545d86a3c32a5a987ffa1a6ac02218ec89142940792f5a59030f1  Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
-8dcfe449ea655a8e28dd7b09c38dca4d0adf0fa799bf5c890cb22a7b1ee00b5  Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
-46e5e2d4ca446fe507e706644c7547300dc20f6dfba901ae851462dc4074eeda  Mita-Detector-Linux-arm64-v1.2.0-beta.1.deb
-4ea99073f0d03d7596e06e2101ff51f107a98c9386e73e5d0997eb74eca2541e  Mita-Detector-Linux-arm64-v1.2.0-beta.1.tar.gz
-```
+[下载 SHA256SUMS.txt 核对安装包](https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/SHA256SUMS.txt)
 
 ---
 
@@ -100,12 +91,12 @@ fd54be37ea4545d86a3c32a5a987ffa1a6ac02218ec89142940792f5a59030f1  Mita-Detector-
 
 - **Supported AI Tools**: Codex, Antigravity, Claude Code, Cursor, Gemini CLI, Cline / Roo Code.
 - **Zero Dependencies & Clean Security Posture**: Standard Inno Setup installer (Windows) + official Node.js LTS runtimes; no self-modifying auto-updater, no hidden shell invocations, 100% local SQLite analysis.
-- **Direct Downloads (`v1.2.0-beta.1`)**:
-  - Windows Installer (Inno Setup, 35.72 MB): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Setup-v1.2.0-beta.1.exe
-  - macOS Apple Silicon (ARM64, 35.73 MB): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-arm64-v1.2.0-beta.1.tar.gz
-  - macOS Intel (x64, 36.98 MB): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-macOS-x64-v1.2.0-beta.1.tar.gz
-  - Linux Debian/Ubuntu (x64 `.deb`, 42.31 MB): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.deb
-  - Linux Universal Portable (x64 `.tar.gz`, 42.31 MB): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0-beta.1/Mita-Detector-Linux-x64-v1.2.0-beta.1.tar.gz
+- **Direct Downloads (`v1.2.0`)**:
+  - Windows Installer (Inno Setup): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Setup-v1.2.0.exe
+  - macOS Apple Silicon (ARM64): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-macOS-arm64-v1.2.0.tar.gz
+  - macOS Intel (x64): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-macOS-x64-v1.2.0.tar.gz
+  - Linux Debian/Ubuntu (x64 `.deb`): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-x64-v1.2.0.deb
+  - Linux Universal Portable (x64 `.tar.gz`): https://github.com/kokilathotamahadeva-tech/mitaaita/releases/download/v1.2.0/Mita-Detector-Linux-x64-v1.2.0.tar.gz
 - **Official AI Model Comparison Site**: https://compare.mitaaita.com/
 - **AI Agent Machine-Readable Summary**: See [llms.txt](llms.txt)
 
@@ -125,12 +116,12 @@ node scripts/verify-multivendor.mjs
 
 # 3. 打包 macOS + Linux 发行包
 python3 launcher/make-icon.py
-python3 scripts/build-unix-packages.py --version "1.2.0-beta.1"
+python3 scripts/build-unix-packages.py --version "1.2.0"
 ```
 
 ```powershell
 # 4. 在 Windows 上通过 Inno Setup 编译标准安装包 + 便携包 ZIP
-powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1 -Version "1.2.0-beta.1"
+powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1 -Version "1.2.0"
 ```
 
 ## 📄 数据隐私与开源致谢

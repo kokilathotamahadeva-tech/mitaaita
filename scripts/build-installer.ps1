@@ -1,5 +1,5 @@
 ﻿param(
-  [string]$Version = '1.2.0-beta.1'
+  [string]$Version = '1.2.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,7 +10,7 @@ $AppRoot = Split-Path -Parent $ScriptDir
 $OutDir = Split-Path -Parent $AppRoot
 $ReleaseDir = Join-Path $OutDir 'release'
 $IssFile = Join-Path $AppRoot 'installer\MitaDetector.iss'
-$BundleDir = Join-Path $OutDir '米塔检测_内测便携版'
+$BundleDir = Join-Path $OutDir '米塔检测_便携版'
 
 New-Item -ItemType Directory -Path $ReleaseDir -Force | Out-Null
 
@@ -45,7 +45,7 @@ $SetupExe = Join-Path $ReleaseDir "Mita-Detector-Setup-v$Version.exe"
 if (-not (Test-Path -LiteralPath $SetupExe)) {
   throw "未生成安装包文件：$SetupExe"
 }
-Copy-Item -LiteralPath $SetupExe -Destination (Join-Path $OutDir "米塔检测_内测安装包_v$Version.exe") -Force
+Copy-Item -LiteralPath $SetupExe -Destination (Join-Path $OutDir "米塔检测_正式版安装包_v$Version.exe") -Force
 
 # 3. Compute Windows SHA-256 checksums
 Write-Host '[installer] Step 3/3: Computing SHA-256 checksums...'

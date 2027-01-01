@@ -8,7 +8,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("米塔检测")]
-[assembly: AssemblyDescription("米塔检测（内测版）— 本地多厂商 AI 降智检测与 90 模型离线指纹分析桌面工具")]
+[assembly: AssemblyDescription("米塔检测（正式版）— 本地多厂商 AI 降智检测与 90 模型离线指纹分析桌面工具")]
 [assembly: AssemblyCompany("米塔检测 (compare.mitaaita.com)")]
 [assembly: AssemblyProduct("米塔检测")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Mita Detector (MIT License)")]
@@ -34,7 +34,7 @@ namespace ModelDialDetectorApp
             {
                 MessageBox.Show(
                     "未找到核心程序目录 modeldial-detector\\src\\server.mjs。\n请确保本程序与 modeldial-detector 文件夹位于同一目录下。",
-                    "米塔检测（内测版）",
+                    "米塔检测（正式版）",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
@@ -203,7 +203,7 @@ namespace ModelDialDetectorApp
             Panel header = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Color.FromArgb(37, 99, 235) };
             Label lblTitle = new Label
             {
-                Text = "米塔检测 · 内测版",
+                Text = "米塔检测 · 正式版",
                 ForeColor = Color.White,
                 Font = new Font("Microsoft YaHei UI", 13.5f, FontStyle.Bold),
                 AutoSize = true,
@@ -368,7 +368,7 @@ namespace ModelDialDetectorApp
 
             _trayIcon = new NotifyIcon();
             _trayIcon.Icon = appIcon ?? SystemIcons.Application;
-            _trayIcon.Text = "米塔检测 · 内测版（运行中）";
+            _trayIcon.Text = "米塔检测 · 正式版（运行中）";
             _trayIcon.ContextMenuStrip = menu;
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += (s, e) => OpenWindow(false);

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="kokilathotamahadeva-tech/mitaaita"
-VERSION="${MITA_VERSION:-1.2.0-beta.1}"
+VERSION="${MITA_VERSION:-1.2.0}"
 
 OS="$(uname -s)"
 if [ "$OS" != "Darwin" ]; then
@@ -53,7 +53,7 @@ echo "📂 正在安装至 ${TARGET_APP} ..."
 rm -rf "$TARGET_APP"
 cp -R "$SRC_APP" "$TARGET_APP"
 
-# Remove Gatekeeper quarantine flag for unsigned beta build
+# Remove Gatekeeper quarantine flag for unsigned build
 xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
 
 echo "✅ 安装完成！正在启动米塔检测..."
